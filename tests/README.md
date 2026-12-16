@@ -62,3 +62,9 @@ with a mocked Docker command and an interactive terminal. It rejects expired,
 unchanged, disabled, malformed, and incomplete credentials, including a CLI
 timeout that returns zero. It accepts newly refreshed OAuth state with UTC or
 an explicit timezone offset. No real credential or model call is used.
+
+`TEST-007` and `EVAL-004` authenticate to the Manager Plus status API and
+read the local SQLite database in read-only mode. They extract only the CPA
+request UUID from the trace header and require a unique successful event for
+the requested model and time window. This avoids downloading the full history
+on every sample. Run these tests on the Compose host with its database mounted.

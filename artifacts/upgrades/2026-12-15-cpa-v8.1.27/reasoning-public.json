@@ -1,0 +1,88 @@
+{
+  "test": "TEST-026",
+  "status": "pass",
+  "checkedAt": "2026-12-16T03:13:45.662Z",
+  "route": "public",
+  "results": [
+    {
+      "model": "gpt-5.6-luna",
+      "stream": true,
+      "requestedEffort": "low",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 1418
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "stream": false,
+      "requestedEffort": "low",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 1375
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "stream": true,
+      "requestedEffort": "none",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 1161
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "stream": false,
+      "requestedEffort": "none",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 3282
+    },
+    {
+      "model": "gpt-6-astra",
+      "stream": true,
+      "requestedEffort": "low",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 1533
+    },
+    {
+      "model": "gpt-6-astra",
+      "stream": false,
+      "requestedEffort": "low",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 1884
+    },
+    {
+      "model": "gpt-6-astra",
+      "stream": true,
+      "requestedEffort": "none",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 3123
+    },
+    {
+      "model": "gpt-6-astra",
+      "stream": false,
+      "requestedEffort": "none",
+      "effectiveEffort": "low",
+      "status": "completed",
+      "strictSchema": true,
+      "originVerified": true,
+      "durationMs": 2842
+    }
+  ]
+}

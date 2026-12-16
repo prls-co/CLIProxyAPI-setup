@@ -1,0 +1,46 @@
+{
+  "test": "TEST-016",
+  "results": [
+    {
+      "startedAt": "2026-12-16T03:13:46.088Z",
+      "httpStatus": 200,
+      "cpaRequestId": "15f98b85",
+      "headersMs": 1263,
+      "firstEventMs": 1266,
+      "lastEventMs": 2172,
+      "eventCount": 11,
+      "terminalEvent": "response.completed",
+      "responseStatus": "completed",
+      "requestedReasoningEffort": "max",
+      "effectiveReasoningEffort": "max",
+      "cancelledBy": null,
+      "totalTokens": 31,
+      "durationMs": 2173,
+      "usageRows": 1,
+      "logged": true,
+      "cancellationLogs": 0,
+      "validated": true
+    },
+    {
+      "startedAt": "2026-12-16T03:13:48.261Z",
+      "httpStatus": 200,
+      "cpaRequestId": "b6a442c4",
+      "headersMs": 1809,
+      "firstEventMs": 1810,
+      "lastEventMs": 1810,
+      "eventCount": 1,
+      "terminalEvent": null,
+      "responseStatus": "in_progress",
+      "requestedReasoningEffort": "max",
+      "effectiveReasoningEffort": "max",
+      "cancelledBy": "test-client-after-response.created",
+      "totalTokens": null,
+      "durationMs": 1814,
+      "usageRows": 0,
+      "logged": true,
+      "cancellationLogs": 1,
+      "validated": true
+    }
+  ],
+  "status": "pass"
+}
