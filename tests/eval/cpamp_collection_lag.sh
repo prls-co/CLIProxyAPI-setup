@@ -37,12 +37,12 @@ for seed in 6101 6102 6103 6104 6105; do
   started_ms="$(( $(date +%s%N) / 1000000 ))"
   jq --arg model "$MODEL" '.model=$model' tests/fixtures/responses/basic.json >"$tmp/request.json"
 
-  curl -fsS -N --max-time 20 \
+  request_id="$(curl -fsS -N --max-time 20 -D - -o "$tmp/response-$seed.sse" \
     -H "Authorization: Bearer $api_key" \
     -H 'Content-Type: application/json' \
     -H "X-Client-Request-Id: $correlation_id" \
     --data-binary @"$tmp/request.json" \
-    "$CPA_LOCAL_BASE_URL/v1/responses" >"$tmp/response-$seed.sse"
+    "$CPA_LOCAL_BASE_URL/v1/responses" | python3 tests/integration/usage_event.py --request-id)"
   grep -q 'response.completed' "$tmp/response-$seed.sse"
 
   deadline=$((SECONDS + 30))
@@ -52,10 +52,7 @@ for seed in 6101 6102 6103 6104 6105; do
     if jq -e --argjson baseline "$baseline_events" --argjson started "$started_ms" \
       '.events > $baseline and .collector.lastInsertedAt >= $started and (.collector.lastError // "") == ""' \
       "$tmp/status-after.json" >/dev/null; then
-      cpamp_get /v0/management/usage/export >"$tmp/export.ndjson"
-      jq -cs --arg model "$MODEL" --argjson started "$started_ms" \
-        '[.[] | select(.model == $model and .timestamp_ms >= $started and (.request_id // "") != "")] | sort_by(.timestamp_ms) | last' \
-        "$tmp/export.ndjson" >"$tmp/event.json"
+      python3 tests/integration/usage_event.py "$request_id" "$MODEL" "$started_ms" >"$tmp/event.json"
       if jq -e 'type == "object" and .failed == false and .created_at_ms > 0 and .timestamp_ms > 0 and .latency_ms >= 0 and .total_tokens > 0' "$tmp/event.json" >/dev/null; then
         found=true
         break
@@ -74,7 +71,7 @@ for seed in 6101 6102 6103 6104 6105; do
     --argjson latency_ms "$(jq '.latency_ms' "$tmp/event.json")" \
     --argjson created_at_ms "$(jq '.created_at_ms' "$tmp/event.json")" \
     --argjson collection_lag_ms "$collection_lag_ms" \
-    '{seed:$seed,correlation_id:$correlation_id,cpamp_request_id:$request_id,correlation_method:"serial event-count delta and timestamp window",timestamp_ms:$timestamp_ms,request_latency_ms:$latency_ms,created_at_ms:$created_at_ms,collection_lag_ms:$collection_lag_ms}' \
+    '{seed:$seed,correlation_id:$correlation_id,cpamp_request_id:$request_id,correlation_method:"exact CPA request UUID and collector delta",timestamp_ms:$timestamp_ms,request_latency_ms:$latency_ms,created_at_ms:$created_at_ms,collection_lag_ms:$collection_lag_ms}' \
     >>"$samples"
   printf 'sample %s: collected in %sms\n' "$seed" "$collection_lag_ms"
 done
