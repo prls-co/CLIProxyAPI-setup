@@ -16,6 +16,11 @@ For the application reasoning flag, `lowest` selects the least effort supported
 by the selected model and provider route. CPA Luna and Sol currently map it to
 `low`. See the [per-model reasoning policy and acceptance tests](docs/reasoning-effort.md).
 
+CPA allows three additional retry rounds by default. Operators can change the
+[retry policy](docs/temporal-retry-policy.md) for a deployment. Harden-LLM
+controls its own queue and retry timing. A client key or a single inference
+request cannot change the shared CPA policy.
+
 This repository owns one public API origin: CPA. Consumer migrations are owned
 by their repositories and coordinated through GitHub issues, including
 [utility-llm issue #15](https://github.com/prls-co/utility-llm/issues/15).

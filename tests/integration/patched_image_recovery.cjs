@@ -21,6 +21,15 @@ async function main() {
   const results = { test: "TEST-024", image, requestRetry, syntheticUpstream: true, startedAt: new Date().toISOString(), upstreamCalls: 0, responses: [] };
   const upstream = http.createServer((req, res) => {
     req.resume();
+    // Local health probes must never consume the first simulated failure.
+    if (req.method !== "POST" || req.url !== "/v1/chat/completions") {
+      res.writeHead(404).end();
+      return;
+    }
+    if (req.headers.authorization !== "Bearer synthetic-upstream") {
+      res.writeHead(401).end();
+      return;
+    }
     results.upstreamCalls += 1;
     res.setHeader("Content-Type", "application/json");
     res.setHeader("X-Synthetic-Private", "must-not-pass-through");
@@ -34,6 +43,11 @@ async function main() {
   let created = false;
   try {
     await new Promise((resolve) => upstream.listen(0, "127.0.0.1", resolve));
+    const probe = await fetch(`http://127.0.0.1:${upstream.address().port}/`, {
+      signal: AbortSignal.timeout(1000),
+    });
+    assert.equal(probe.status, 404);
+    assert.equal(results.upstreamCalls, 0, "a loopback GET is not an inference attempt");
     const portProbe = http.createServer();
     await new Promise((resolve) => portProbe.listen(0, "127.0.0.1", resolve));
     const port = portProbe.address().port;
@@ -48,7 +62,7 @@ logging-to-file: false
 passthrough-headers: false
 request-retry: ${requestRetry}
 max-retry-credentials: 1
-max-retry-interval: ${requestRetry === 0 ? 0 : 5}
+max-retry-interval: 30
 transient-error-cooldown-seconds: 3
 openai-compatibility:
   - name: "recovery-probe"
