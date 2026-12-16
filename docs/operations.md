@@ -9,6 +9,10 @@ does not use GCP Secret Manager.
 
 ## Install and boot ownership
 
+When provisioning the shared gateway, prepare the protected `.env` before
+bootstrap. Apply the [shared retry policy](temporal-retry-policy.md) so a fresh
+copy of the example cannot silently restore three extra retry rounds.
+
 For a fresh machine, run the single bootstrap command:
 
 ```bash
@@ -54,8 +58,9 @@ archive="$(bash scripts/backup.sh)"
 ```
 
 Transfer the mode-`0600` archive through encrypted storage. On the new
-machine, clone the repository, create `.env` from the example, add the
-Cloudflare API token, then run:
+machine, clone the repository and prepare the protected `.env` with the
+Cloudflare API token and [shared retry policy](temporal-retry-policy.md).
+Restore state and start the services.
 
 ```bash
 bash scripts/restore.sh /secure/path/to/cpa-state-ARCHIVE.tar.gz
