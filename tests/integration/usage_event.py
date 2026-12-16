@@ -23,7 +23,7 @@ def usage_event(database, identifier, model, started_ms):
     try:
         db.row_factory = sqlite3.Row
         rows = db.execute(
-            """SELECT request_id, timestamp_ms, created_at_ms, failed,
+            """SELECT request_id, model, timestamp_ms, created_at_ms, failed,
                       latency_ms, total_tokens
                FROM usage_events WHERE request_id=? AND model=? AND timestamp_ms>=?
                  AND failed=0 LIMIT 2""",

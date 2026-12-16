@@ -39,6 +39,7 @@ class UsageEventTest(unittest.TestCase):
             db.commit()
             row = event.usage_event(path, "id", "test", 100)
             self.assertIs(row["failed"], False)
+            self.assertEqual(row["model"], "test")
             self.assertNotIn("raw_json", row)
             db.execute(insert)
             db.commit()
