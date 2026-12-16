@@ -1,4 +1,5 @@
 .env
+.env.guest
 .env.local
 state/*
 !state/.gitignore

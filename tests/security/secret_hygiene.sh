@@ -46,6 +46,7 @@ for dir in state state/cpa state/cpa/auths state/cpa/logs state/cpamp state/cpam
 done
 
 git check-ignore -q .env
+git check-ignore -q .env.guest
 git check-ignore -q state/cpa/config.yaml
 git check-ignore -q state/cpamp/data/usage.sqlite
 git check-ignore -q state/cpamp-public/Caddyfile
@@ -70,16 +71,26 @@ for key in required:
 if len(values["CPA_MANAGEMENT_KEY"]) > 72:
     raise SystemExit("CPA management key exceeds bcrypt limit")
 
+guest = values.get("CPA_GUEST_API_KEY", "")
+export = Path(".env.guest")
+if export.is_symlink():
+    raise SystemExit(".env.guest must not be a symlink")
+if export.exists():
+    if not export.is_file() or export.stat().st_mode & 0o777 != 0o600:
+        raise SystemExit(".env.guest must be a regular mode-0600 file")
+    if not guest or export.read_text() != f"CPA_API_KEY={guest}\n":
+        raise SystemExit(".env.guest must contain only the current guest key")
+
 for candidate in sorted(Path(".").rglob("*")):
     if not candidate.is_file():
         continue
     if any(part in {".git", "state", "backups", "artifacts"} for part in candidate.parts):
         continue
-    if candidate == Path(".env"):
+    if candidate in (Path(".env"), export):
         continue
     text = candidate.read_text(encoding="utf-8", errors="ignore")
-    for key in required:
-        if values[key] and values[key] in text:
+    for key in (*required, "CPA_GUEST_API_KEY"):
+        if values.get(key) and values[key] in text:
             raise SystemExit(f"{key} value found outside .env: {candidate}")
 PY
 

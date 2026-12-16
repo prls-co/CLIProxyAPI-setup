@@ -20,8 +20,9 @@ sys.path.insert(0, str(root / "scripts"))
 from lib.env import load_env
 values = load_env(root / ".env")
 text = (root / "state/cpa/config.yaml").read_text()
-for name in ("CPA_MANAGEMENT_KEY", "CPA_API_KEY"):
-    text = text.replace(values[name], f"REDACTED_{name}")
+for name in ("CPA_MANAGEMENT_KEY", "CPA_API_KEY", "CPA_GUEST_API_KEY"):
+    if values.get(name):
+        text = text.replace(values[name], f"REDACTED_{name}")
 Path(sys.argv[1]).write_text(text)
 PY
 }

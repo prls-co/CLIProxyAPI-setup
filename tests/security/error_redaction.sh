@@ -56,13 +56,14 @@ cat "$tmp/cpa-response.json" "$tmp/cpamp-response.json" "$tmp/logs.txt" >"$tmp/i
 
 secret_values=(
   "$CPA_API_KEY"
+  ${CPA_GUEST_API_KEY:+"$CPA_GUEST_API_KEY"}
   "$CPA_MANAGEMENT_KEY"
   "$CPAMP_ADMIN_KEY"
   "$CPA_TUNNEL_TOKEN"
   "$CLOUDFLARE_API_TOKEN"
 )
 for secret in "${secret_values[@]}"; do
-  if grep -Fq -- "$secret" "$tmp/inspection.txt"; then
+  if grep -Fq -f - "$tmp/inspection.txt" <<<"$secret"; then
     printf 'credential disclosure detected in response or logs\n' >&2
     exit 1
   fi
