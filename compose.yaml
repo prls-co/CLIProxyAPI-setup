@@ -108,7 +108,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - wget -qO- http://127.0.0.1:4000/management.html | grep -q 'CPA Manager Plus'
+        - wget -qO- http://127.0.0.1:4000/management.html | grep -Fq '<title>CPAMP</title>'
       interval: 10s
       timeout: 3s
       retries: 6
