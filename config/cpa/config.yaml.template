@@ -14,8 +14,7 @@ remote-management:
 
 auth-dir: "/root/.cli-proxy-api"
 
-api-keys:
-  - __CPA_API_KEY_JSON__
+api-keys: __CPA_API_KEYS_JSON__
 
 debug: false
 logging-to-file: true

@@ -19,10 +19,17 @@ def read_secret(values: dict[str, str], name: str) -> str:
 
 def main() -> None:
     values = load_env(ROOT / ".env")
+    client_keys = [read_secret(values, "CPA_API_KEY")]
+    guest = values.get("CPA_GUEST_API_KEY", "").strip()
+    if guest:
+        if guest in (client_keys[0], values.get("CPA_MANAGEMENT_KEY", "").strip(),
+                     values.get("CPAMP_ADMIN_KEY", "").strip()):
+            raise ValueError("CPA_GUEST_API_KEY must be distinct from the owner and admin keys")
+        client_keys.append(guest)
     text = TEMPLATE.read_text(encoding="utf-8")
     replacements = {
         "__CPA_MANAGEMENT_KEY_JSON__": json.dumps(read_secret(values, "CPA_MANAGEMENT_KEY")),
-        "__CPA_API_KEY_JSON__": json.dumps(read_secret(values, "CPA_API_KEY")),
+        "__CPA_API_KEYS_JSON__": json.dumps(client_keys),
     }
     for marker, value in replacements.items():
         if marker not in text:

@@ -3,12 +3,12 @@
 Pinned, test-gated deployment of CLIProxyAPI (CPA) and CPA Manager Plus for
 the canonical `https://cpa.prls.co/v1` OpenAI-compatible gateway.
 
-The runtime contract is bearer authentication with persisted Codex and Claude
-OAuth subscription access. Setup-owned local and public Codex contract tests
+The gateway uses bearer authentication and persisted provider OAuth sessions.
+The active subscriptions are Codex and Gemini through Antigravity. The separate
+Claude subscription has ended. Setup-owned local and public Codex contract tests
 use `gpt-6-astra` with low reasoning. CPA does not configure a server-side
-default model; each request selects its model. The operator smoke checks use
-`gpt-6-astra` with low reasoning and `claude-sonnet-5`. No
-pay-per-token OpenAI or Anthropic provider is configured.
+default model. Each request selects its model. The final Claude check in
+`make test-public` requires a working Claude subscription.
 CPA Manager Plus is available at `https://cpa.prls.co/management.html` using
 its native admin-key login. All raw service ports remain loopback-only.
 
@@ -111,6 +111,59 @@ eval` include live provider calls and should be run when release evidence is
 required. Fish is required by the static login contract and the public Claude
 subscription smoke.
 
+## Guest API key
+
+The ignored file `.env.guest` in this checkout contains only the guest's
+`CPA_API_KEY`. Keep it mode `0600`. The deployment reads the same key from
+`CPA_GUEST_API_KEY` in the operator's `.env`. Keep the operator file private.
+
+The guest key grants inference access to the same models and shares the
+same upstream quotas. It has no management access, separate spending limit,
+or automatic expiry. Use it only where the provider permits shared use.
+
+Check the guest key from the checkout without printing it or generating tokens.
+
+```bash
+sed -n 's/^CPA_API_KEY=/Authorization: Bearer /p' .env.guest |
+  curl -qfsS -H @- https://cpa.prls.co/v1/models |
+  jq -r '.data[].id'
+```
+
+To revoke the key, clear `CPA_GUEST_API_KEY` in `.env`, render the config,
+and recreate CPA when there are no active requests.
+
+```bash
+python3 scripts/render-cpa-config.py &&
+  docker compose up -d --no-deps --force-recreate --wait cli-proxy-api
+```
+
+Verify that the old key now returns HTTP 401, then remove `.env.guest`.
+Deleting the file alone leaves the key active. When restoring an older backup,
+check the guest setting before starting CPA to avoid restoring revoked access.
+
+## Gemini subscription check
+
+Run this from any directory on the host. It reads `CPA_API_KEY` from
+`~/p/system_setup/.env` and passes the header to curl through standard input.
+The `agy/` prefix selects Antigravity. Substitute `agy/gemini-4-carbon` to
+test Carbon.
+
+```bash
+sed -n 's/^CPA_API_KEY=/Authorization: Bearer /p' ~/p/system_setup/.env |
+  curl -qfsS -H @- https://cpa.prls.co/v1/responses \
+    -H 'Content-Type: application/json' \
+    -d '{"model":"agy/gemini-4-neon","input":"Reply with exactly OK","reasoning":{"effort":"low"},"stream":false}' |
+  jq -r '.output[].content[]? | select(.type=="output_text") | .text'
+```
+
+Confirm the matching usage event in Manager Plus shows provider
+`antigravity` and auth type `oauth`. The deployment has no Gemini API key
+route and disables credit fallback. Google's
+[Antigravity terms](<https://antigravity.google/terms/>) prohibit third-party
+proxy use and warn of possible suspension. The separate
+[Ultra pilot](<https://aistudio.google.com/docs/google-ai-plan-in-other-apps>)
+does not list CPA as an eligible app.
+
 ## Public subscription smoke check (Fish)
 
 Run Fish explicitly when invoking these examples from a Bash-backed command
@@ -154,9 +207,8 @@ curl -i --config - https://cpa.prls.co/v1/chat/completions \
   }'
 ```
 
-The gateway bearer key authenticates CPA; its persisted OAuth state uses the
-matching ChatGPT or Claude subscription according to the requested model. Model
-names have no provider prefix. The response headers include
+The gateway bearer key authenticates CPA. The requested model selects the
+provider. The response headers include
 `X-CPA-Origin-Hostname`, which identifies the machine that served the request.
 Set the optional `CPA_ORIGIN_HOSTNAME` in `.env` to override the machine
 hostname used by the edge.
