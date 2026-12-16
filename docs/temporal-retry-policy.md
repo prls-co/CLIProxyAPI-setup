@@ -1,33 +1,45 @@
-# CPA retries and Harden-LLM
+# Retry ownership for the shared CPA gateway
 
-## 1. Choose who schedules a retry
+## 1. Decision accepted and deployed on December 16, 2026
 
-For the shared gateway, keep the existing defaults. A short provider outage can
-then clear during one HTTP request, which helps callers that have no queue.
-The caller waits for that recovery and may time out before it sees the result.
-One successful response can represent several provider attempts.
+The shared gateway allows **zero additional CPA retry rounds** for Codex and
+Gemini. Keep one credential per round and leave provider cooling enabled.
+Harden-LLM decides when to retry the requests it handles. This replaces the
+earlier recommendation to keep three extra rounds on the shared service.
 
-For a deployment serving only durable jobs, an operator can set
-`CPA_REQUEST_RETRY=0` and keep the other defaults. That exposes the first
-failure to the job dispatcher. Harden-LLM can release capacity, honor
-`Retry-After` and schedule a new attempt after a confirmed rejection.
-This requires a running dispatcher and persistent job state. A generic 503
-alone does not prove the provider rejected the request before processing it.
-Never replay a request solely because a response was lost or a stream broke.
+A retry inside CPA can hide several provider attempts behind one HTTP response.
+Waiting for those attempts consumes the caller's timeout and can make a
+quick refusal look like slow inference during tests. The caller can now track
+its own attempts and waits. A slow first attempt can still reach the deadline.
 
-Harden-LLM [runs the provider activity once per attempt](<https://github.com/prls-co/harden-llm/blob/1ef88065f73b43e51e2dbbf4a01c411dfda0313e/stateful/batch/attempt_workflow.go#L111-L124>).
-Its [error classifier](<https://github.com/prls-co/harden-llm/blob/1ef88065f73b43e51e2dbbf4a01c411dfda0313e/stateful/batch/activities.go#L215-L265>)
-distinguishes an explicit refusal from an uncertain outcome. Keep inference
-credentials separate from CPA management access. A client can configure its
-own attempts but cannot change CPA's retry limit through an inference request.
-Giving Harden-LLM another client key on this instance would use the same policy.
+| Request path | Who decides whether to retry | Where to see progress |
+| --- | --- | --- |
+| Ordinary Harden-LLM request | The recovery policy bounds retries and repairs under one deadline. | [Request status](<https://github.com/prls-co/harden-llm/blob/v0.2.2/docs/request-status.md>) shows the stage, elapsed time, attempts used and next eligible attempt. |
+| Harden-LLM batch job | The Temporal dispatcher requeues explicit capacity refusals and honors `Retry-After`. Each provider activity runs once per scheduled attempt. | Temporal shows the shared queue and timers. `GET /v1/jobs/{jobID}` reports job progress. |
+| Direct CPA request, including a guest | The client receives the failure and decides whether a retry is safe. | The client records its own attempts and honors cooldown hints. |
 
-## 2. Optional deployment settings
+A generic 503, a lost response or a broken stream alone cannot establish that
+the provider rejected a request before processing it. Never automatically
+replay an uncertain inference. See Harden-LLM's
+[provider activity](<https://github.com/prls-co/harden-llm/blob/v0.2.2/stateful/batch/attempt_workflow.go#L111-L124>)
+and [error classification](<https://github.com/prls-co/harden-llm/blob/v0.2.2/stateful/batch/activities.go#L215-L263>).
 
-The renderer reads the following settings from the operator's protected
-`.env`. Blank or missing entries retain the defaults.
+For a short ordinary test, set `harden.timeout_ms` to `10000` and
+`harden.diagnostics` to `true`. Send a fresh UUID in `X-HLLM-Tracking-ID`.
+Keep the POST open and poll `GET /v1/requests/{trackingID}` with the same
+Harden-LLM key. The stage `admission_wait` means the request is waiting for
+capacity. The stage `retry_wait` means Harden-LLM has scheduled a retry.
+The status lookup cannot extend the deadline or restart inference.
 
-| Environment variable | CPA setting | Default | Accepted range |
+## 2. Deployment and rollback
+
+Set `CPA_REQUEST_RETRY` explicitly to `0` in the shared deployment's protected
+`.env`, including after a machine move. The example and the renderer use
+the generic defaults below. A blank or missing retry count restores three
+extra rounds. An inference request or a different client key cannot change
+this policy. Keep management access with the CPA operator.
+
+| Environment variable | CPA setting | Generic default | Accepted range |
 | --- | --- | --- | --- |
 | `CPA_REQUEST_RETRY` | `request-retry` | 3 | 0–10 |
 | `CPA_MAX_RETRY_CREDENTIALS` | `max-retry-credentials` | 1 | 0–1000 |
@@ -50,9 +62,24 @@ python3 scripts/render-cpa-config.py &&
   docker compose up -d --no-deps --force-recreate --wait cli-proxy-api
 ```
 
-Invalid values stop rendering before the current configuration is replaced.
-To restore defaults, remove the three settings and repeat the same steps.
-Shared admission and keepalive qualification remain in [issue #6](<https://github.com/prls-co/CLIProxyAPI-setup/issues/6>).
+Invalid settings leave the last valid configuration in place. To roll back
+this decision, restore only the previous retry count of three and repeat the
+steps above. Check any provider credential overrides independently.
+
+### Verification
+
+On December 16, the private `GET /v8/management/config/routing/retry` readback
+confirmed zero additional rounds, one credential per round and the unchanged
+30-second wait bound. With no further rounds, the bound adds no wait. Codex
+inherits the shared count. The Gemini credential already specified zero.
+Owner and guest model discovery passed locally and publicly. Anonymous
+requests returned HTTP 401.
+
+Harden-LLM v0.2.2 had a running Temporal dispatcher and active workflow and
+activity pollers. Its focused retry tests and isolated
+`go-temporal-integration` suite passed. These checks used simulated provider
+failures. [Issue #6](<https://github.com/prls-co/CLIProxyAPI-setup/issues/6>)
+tracks separate work on admission, keepalives and timeout behavior.
 
 ## 3. Reproduce the comparison
 

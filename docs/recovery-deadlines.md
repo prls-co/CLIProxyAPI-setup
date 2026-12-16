@@ -6,8 +6,9 @@ Client correction: [utility-llm #38](https://github.com/prls-co/utility-llm/issu
 
 The maintained image `v8.1.27-prls.2` is deployed by immutable digest.
 See [build, deployment and rollback evidence](patched-cpa-image.md).
-The CPA runtime configuration and retry policy are unchanged. Manager Plus
-was promoted separately to `v1.14.14`.
+The image upgrade preserved the retry policy. On December 16, 2026, the
+operator [disabled extra CPA retry rounds](temporal-retry-policy.md) on the
+shared gateway. Manager Plus was promoted separately to `v1.14.14`.
 
 ## Source-level correction
 
