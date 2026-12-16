@@ -34,7 +34,7 @@ services:
       start_period: 10s
 
   cpa-manager-plus:
-    image: seakee/cpa-manager-plus@sha256:5897b299887dbe7a8fa2e23850fe64949e5a60a94ba5e5aebd3acd810e710351
+    image: seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773
     restart: unless-stopped
     environment:
       HTTP_ADDR: 0.0.0.0:18317
