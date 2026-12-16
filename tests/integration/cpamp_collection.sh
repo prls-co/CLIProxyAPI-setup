@@ -59,6 +59,8 @@ request_id="$(curl -fsS -N --max-time 20 -D - -o "$tmp/response.sse" \
   "$CPA_LOCAL_BASE_URL/v1/responses" | python3 tests/integration/usage_event.py --request-id)"
 grep -q 'response.completed' "$tmp/response.sse"
 
+# Other requests may be collected before ours. Wait for both the collector
+# counters and this exact UUID within the original deadline.
 deadline=$((SECONDS + 30))
 while (( SECONDS < deadline )); do
   cpamp_get /status >"$tmp/after.json"
@@ -67,7 +69,8 @@ while (( SECONDS < deadline )); do
     --argjson inserted "$baseline_inserted" \
     '.events > $events and .collector.totalInserted > $inserted and .collector.lastConsumedAt > 0 and .collector.lastInsertedAt > 0 and (.collector.lastError // "") == ""' \
     "$tmp/after.json" >/dev/null; then
-    break
+    python3 tests/integration/usage_event.py "$request_id" "$MODEL" "$started_ms" >"$tmp/event.json"
+    if jq -e 'type == "object"' "$tmp/event.json" >/dev/null; then break; fi
   fi
   sleep 0.5
 done
@@ -78,7 +81,6 @@ jq -e \
   '.events > $events and .collector.totalInserted > $inserted and .collector.lastConsumedAt > 0 and .collector.lastInsertedAt > 0 and (.collector.lastError // "") == ""' \
   "$tmp/after.json" >/dev/null
 
-python3 tests/integration/usage_event.py "$request_id" "$MODEL" "$started_ms" >"$tmp/event.json"
 jq -e 'type == "object" and (.request_id | length > 0) and .failed == false and .latency_ms >= 0 and .total_tokens > 0' "$tmp/event.json" >/dev/null
 
 jq -n \
