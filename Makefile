@@ -34,6 +34,7 @@ test-contract:
 	@node tests/contract/reasoning_effort.cjs
 
 test-observability:
+	@python3 tests/integration/management_v8.py
 	@bash tests/integration/cpamp_collection.sh
 
 test-public:

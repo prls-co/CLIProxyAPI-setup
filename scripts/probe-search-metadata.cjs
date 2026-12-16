@@ -13,7 +13,8 @@ async function main() {
   const model = "gpt-5.6-luna";
   const cases = [
     { name: "sources-and-citations", include: ["web_search_call.action.sources"], input: "Search the web for the official OpenAI Responses API documentation. Briefly describe it and cite the source." },
-    { name: "structured-sources", include: ["web_search_call.action.sources"], input: "Search the web for the official OpenAI Responses API documentation. Return its official URL and a short description.", text: { format: { type: "json_schema", name: "official_source", strict: true, schema: { type: "object", additionalProperties: false, properties: { url: { type: "string" }, description: { type: "string" } }, required: ["url", "description"] } } } },
+    { name: "structured-sources", include: ["web_search_call.action.sources", "web_search_call.results"], input: "Search the web for the official OpenAI Responses API documentation. Return its official URL and a short description.", text: { format: { type: "json_schema", name: "official_source", strict: true, schema: { type: "object", additionalProperties: false, properties: { url: { type: "string" }, description: { type: "string" } }, required: ["url", "description"] } } } },
+    { name: "text-results", include: ["web_search_call.results"], input: "Use web search to find the official OpenAI Responses API documentation and return its URL." },
     { name: "image-results", include: ["web_search_call.results"], input: "Use web search to find one photograph of the Golden Gate Bridge. Give a short description of the image and its source.", image: true },
   ];
   const report = { observedAt: new Date().toISOString(), base, model, noAutomaticRetries: true, cases: [] };
@@ -45,6 +46,7 @@ async function main() {
         result.sourceCount = sources.length;
         result.sourceTypes = [...new Set(sources.map(x => x.type).filter(Boolean))];
         result.citationCount = annotations.filter(x => x.type === "url_citation").length;
+        result.callsWithResultsField = calls.filter(x => Object.hasOwn(x, "results")).length;
         result.rawResultCount = rawResults.length;
         result.rawResultTypes = [...new Set(rawResults.map(x => x.type).filter(Boolean))];
         result.imageResultCount = rawResults.filter(x => x.type === "image_result").length;

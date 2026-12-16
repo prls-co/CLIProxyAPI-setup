@@ -27,6 +27,12 @@ test("TEST-023 build ships only upstream archive plus verified patch", () => {
   assert.match(script, /git diff --quiet HEAD/);
   assert.match(dockerfile, /go test \.\/sdk\/cliproxy\/auth/);
   assert.match(dockerfile, /TestCodexStreamCancellation/);
+  assert.match(dockerfile, /TestManagerPlusV8.*\.\/internal\/api/);
+  assert.match(dockerfile, /Issue7833/);
+  const patch = read("patches/cpa-recovery-deadlines.patch");
+  assert.match(patch, /TestManagerPlusV8WithoutLegacyRoutes/);
+  assert.match(patch, /PreserveCredentialFileOwner\(authFilePath, tmpFile\)/);
+  assert.match(patch, /PreserveCredentialFileOwner\(path, tmpFile\)/);
   assert.match(dockerfile, /go test -tags cpa_ownership -run '\^TestWriteJSONFileAtomicPreservesOwnership\$' \.\/internal\/auth\/codex/);
   assert.match(dockerfile, /COPY --from=builder \/CLIProxyAPI \/CLIProxyAPI\/CLIProxyAPI/);
   assert.doesNotMatch(dockerfile, /COPY \.|apt-get|\.env|state\//);
