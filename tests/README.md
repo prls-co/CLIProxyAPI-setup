@@ -1,5 +1,11 @@
 # Tests
 
+`TEST-028` in `make test-unit` renders retry controls using an isolated synthetic
+environment, retaining defaults and rejecting invalid values before publication.
+`TEST-024` optionally qualifies the pinned CPA image against a synthetic upstream
+with retry policy `0` or `3`; it never mounts real account state. See
+[Temporal retry policy](../docs/temporal-retry-policy.md).
+
 `node scripts/probe-search-metadata.cjs EXISTING_DIRECTORY/report.json` is an
 explicit live capability diagnostic, outside all Make gates. It uses public
 CPA with Luna/low and makes four bounded requests without automatic retries.
