@@ -232,13 +232,23 @@ make test-public
 
 ## Upgrade
 
-The current pinned CPA release is `v8.0.69-prls.2`, built on 2026-11-13, with
-image digest
-`ghcr.io/prls-co/cli-proxy-api-patched@sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5`.
+The December 15, 2026 deployment pins these images.
+
+| Component | Version | Registry index |
+| --- | --- | --- |
+| CPA | `v8.1.27-prls.2` | `ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655` |
+| Manager Plus | `v1.14.14` | `seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773` |
+
 See the [maintained image build and rollback contract](patched-cpa-image.md).
-The immediate rollback pin is the previous maintained image
-`v7.3.8-prls.3`:
-`ghcr.io/prls-co/cli-proxy-api-patched@sha256:99bedd436cf04530451aeff67b88d3e76dfff2f2c48691dbf68d07e0c27c7288`.
+For a CPA rollback, restore the former `v8.0.69-prls.2` image in both Compose
+references and recreate CPA only. Its index is
+`ghcr.io/prls-co/cli-proxy-api-patched@sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5`.
+Preserve current OAuth and usage state. Manager Plus has its own rollback
+candidate `v1.11.2` at
+`seakee/cpa-manager-plus@sha256:5897b299887dbe7a8fa2e23850fe64949e5a60a94ba5e5aebd3acd810e710351`.
+Check database compatibility on an isolated copy before downgrading Manager
+Plus and revert the page title check together with that image.
+
 The retained runtime base is
 `eceasy/cli-proxy-api@sha256:6c2c8a7904799bd29a3f7f92a598555d8321b6a5682000b87af4495c5704fa72`.
 An older rollback pin was `v7.2.80` with image digest
@@ -249,6 +259,32 @@ release notes, and previous CPA digest; update `compose.yaml` and the static
 digest assertions together. Render Compose twice, then run all local, contract,
 observability, public, and recovery gates. Keep the previous immutable CPA image
 and a fresh verified backup until the new version passes.
+
+### Management API compatibility
+
+Use `/v8/management` for new private CPA clients. The upstream
+[retirement notice](<https://github.com/router-for-me/CLIProxyAPI/blob/v8.1.27/README.md>)
+targets January 1, 2027 UTC. The current tag still contains both route groups.
+Manager Plus 1.x sends older management URLs. The maintained CPA image maps
+its credential, status, usage, config read, log, API call, and Codex/Claude
+login requests to the authenticated v8 handlers in process. The config and
+access-key reads preserve the JSON layout Manager Plus expects. The adapter
+adds no listeners, stored keys, retries or second queue consumer.
+
+Run `python3 tests/integration/management_v8.py` for a read-only check.
+The image test `TestManagerPlusV8WithoutLegacyRoutes` registers only v8 on
+the fixture server. It checks access control, configuration, API key shape,
+credential inventory and a synthetic queue. Live queue reads remove usage
+events. Leave those to Manager Plus. Its local dashboard and usage export
+paths have a separate lifecycle from CPA's management API.
+
+The adapter leaves unmatched operations and plugin routes untouched. Before
+moving to an upstream tag that removes v0, verify any additional dashboard
+operations used by this deployment against that candidate, including any new
+provider or configuration editor operations. Keep the current pin if a required
+operation still reaches an upstream v0 handler. The host renders configuration
+from `.env` and mounts it read-only. Use the existing host login scripts for
+credential renewal.
 
 ## Incident response
 

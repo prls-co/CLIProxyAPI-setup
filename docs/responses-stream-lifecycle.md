@@ -3,13 +3,21 @@
 Owner tracker: [#3](https://github.com/prls-co/CLIProxyAPI-setup/issues/3).
 Upstream correction: [#5819](https://github.com/router-for-me/CLIProxyAPI/issues/5819).
 
-Update 2026-09-19: upstream closed #5819 as not planned because cancelled
-streams intentionally do not produce usage records. CPA v8.0.69-prls.2 is now
-deployed by immutable digest; its ported local patch uses the existing lifecycle log,
-without `PublishFailure` or fabricated usage. See the current
+On September 19, 2026, upstream closed #5819 as not planned because cancelled
+streams intentionally do not produce usage records. The December 15 deployment
+pins CPA `v8.1.27-prls.2` by immutable digest. Its local patch uses the existing
+lifecycle log without `PublishFailure` or fabricated usage. See the current
 [build and deployment evidence](patched-cpa-image.md).
 
-## Current v8.0.69 verification
+## Current v8.1.27 verification
+
+The [public diagnostic](../artifacts/upgrades/2026-12-15-cpa-v8.1.27/stream-lifecycle.json)
+correlated one completed stream with one successful usage row and no cancellation
+log. A second stream was cancelled after the first event. Its trace suffix matched
+one cancellation event and no usage row. Usage for the cancelled request remains
+unknown. The diagnostic never reads the destructive usage queue.
+
+## Retained v8.0.69 verification
 
 The public `TEST-016` probe completed native `max` and separately cancelled
 after `response.created`. Exact request-ID suffix readback found one successful

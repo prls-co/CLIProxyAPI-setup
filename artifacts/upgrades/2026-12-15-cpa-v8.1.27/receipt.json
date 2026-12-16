@@ -1,0 +1,73 @@
+{
+  "status": "Deployed. Claude subscription acceptance remains open.",
+  "at": "2026-12-16T03:22:10.834269+00:00",
+  "repository": "https://github.com/prls-co/CLIProxyAPI-setup",
+  "pullRequest": "https://github.com/prls-co/CLIProxyAPI-setup/pull/9",
+  "release": {
+    "version": "v8.1.27-prls.2",
+    "upstreamCommit": "466d4c96b57575601b078317a09e5ee12a142f54",
+    "patchSha256": "9c3a47abf77daaf0061a515bdb76101dcc0f2b1012a3f659bbad58c9b95f192c",
+    "builderImage": "golang:1.26-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0",
+    "runtimeImage": "eceasy/cli-proxy-api@sha256:6c2c8a7904799bd29a3f7f92a598555d8321b6a5682000b87af4495c5704fa72",
+    "imageRepository": "ghcr.io/prls-co/cli-proxy-api-patched",
+    "platform": "linux/amd64"
+  },
+  "buildSourceCommit": "a329a758e166cb47353ae3e31c2b4ac204f7f345",
+  "publicationWorkflow": "https://github.com/prls-co/CLIProxyAPI-setup/actions/runs/49706551709",
+  "verifiedCheckout": "7c7c3da2fe1affee3ec68095e4dca0fd8a83482b",
+  "runtimeBranch": "feat/temporal-retry-controls",
+  "runtime": {
+    "cli-proxy-api": {
+      "image": "ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655",
+      "version": "v8.1.27-prls.2",
+      "revision": "a329a758e166cb47353ae3e31c2b4ac204f7f345"
+    },
+    "cpa-manager-plus": {
+      "image": "seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773",
+      "version": "1.14.14",
+      "revision": "ef83c0815203a9d595dbf0537bab6361458ec832"
+    }
+  },
+  "binarySha256": "a80432711bd1b485c5b2fe0ccfbe5779a538174f1b3bdbc6df34f00243f28681",
+  "priorImages": {
+    "cpa": "ghcr.io/prls-co/cli-proxy-api-patched@sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5",
+    "manager": "seakee/cpa-manager-plus@sha256:5897b299887dbe7a8fa2e23850fe64949e5a60a94ba5e5aebd3acd810e710351"
+  },
+  "checks": {
+    "build": "Passed focused Go tests, v8-only management fixture, root ownership regression for both atomic writers, compilation and publication.",
+    "backup": "Isolated pre-upgrade restore matched six files by hash, size, mode and ownership.",
+    "retry": "Passed on the published digest with 0 and 3 retries. Each scenario required two synthetic upstream requests.",
+    "managerMigration": "Network-isolated rehearsal matched all 143697 previous events and maximum ID, then passed SQLite quick_check. The live database retained all prior rows.",
+    "management": "The adapter preserves the 1.x client wire format. Live requests through the manager and direct v8 reads logged v8 config and credential routes. The queue was tested only in isolation.",
+    "local": "make verify passed after the collector test correction.",
+    "public": "Public Responses, dashboard authentication, utility-llm and all eight reasoning cases passed. make test-public stopped at the Claude smoke with HTTP 503.",
+    "stream": "One completed request had a matching successful row. The cancelled request had one cancellation event and no row. Provider usage remains unknown.",
+    "search": "Four public probes completed. Explicit includes returned text results with and without strict JSON. Image search returned no image results.",
+    "evaluation": "make eval passed including serial collection, compose reproducibility and private restart recovery.",
+    "browser": "Not run.",
+    "fullUpstreamSuite": "Only the pinned image build test groups ran.",
+    "hostedClustering": "No fresh consumer campaign."
+  },
+  "resolved": [
+    "The earlier patch did not apply after upstream added sync. Both Codex and the shared writer now preserve the owner before sync.",
+    "The new management page title is CPAMP. The edge health check and public page assertion now use it.",
+    "A full-history usage export timed out. Read the exact trace UUID via local read-only SQLite and wait for its row as well as collector counters. The first make verify run stopped when an earlier event advanced the counters before the target row arrived."
+  ],
+  "open": [
+    "Claude was unavailable with invalid grant before rollout. The new image reports an invalid refresh token. Operator reauthentication and a passing Claude smoke are required.",
+    "Manager Plus 1.x still uses legacy client paths. Additional dashboard actions outside the mapped operations must be qualified before adopting an upstream version that removes v0.",
+    "Harden-LLM consumer changes and qualification are tracked in https://github.com/prls-co/harden-llm/issues/194."
+  ],
+  "evidenceFiles": [
+    "collection.json",
+    "image-recovery.json",
+    "pre-upgrade-backup.json",
+    "reasoning-local.json",
+    "reasoning-public.json",
+    "recovery.json",
+    "reliability.json",
+    "runtime.json",
+    "search-capabilities.json",
+    "stream-lifecycle.json"
+  ]
+}
