@@ -43,7 +43,45 @@ The historical clustering campaign below remains its own bounded consumer
 evidence. This upgrade does not rerun that campaign; its hosted consumer gate
 remains open rather than inheriting the historical result.
 
-## Current release: `v8.0.69-prls.2`
+## Current release `v8.1.27-prls.2`
+
+The [December 15 upgrade](<https://github.com/prls-co/CLIProxyAPI-setup/pull/9>)
+uses [upstream v8.1.27](<https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.1.27>)
+at `466d4c96b57575601b078317a09e5ee12a142f54`. The
+[publish workflow](<https://github.com/prls-co/CLIProxyAPI-setup/actions/runs/49706551709>)
+tested and built source `a329a758e166cb47353ae3e31c2b4ac204f7f345`.
+The deployed index is
+`ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655`.
+The running binary SHA-256 is
+`a80432711bd1b485c5b2fe0ccfbe5779a538174f1b3bdbc6df34f00243f28681`.
+The patch SHA-256 is
+`9c3a47abf77daaf0061a515bdb76101dcc0f2b1012a3f659bbad58c9b95f192c`.
+
+The initial `prls.1` build never served production. The promoted build includes
+the v8 management adapter for the official Manager Plus 1.x client, cancellation
+logging and the ownership fix for both Codex and the shared atomic file writer
+used by Claude. Both file writers preserve the existing regular file's Linux
+owner before sync and rename. The container regression uses synthetic files.
+
+Manager Plus `v1.14.14` was promoted separately. Its disconnected database
+rehearsal retained all 143,697 usage rows and passed SQLite `quick_check`.
+The operator and migration instructions are in [operations](operations.md#management-api-compatibility).
+The previous `v8.0.69-prls.2` image below remains the immediate CPA rollback.
+
+The [release receipt](../artifacts/upgrades/2026-12-15-cpa-v8.1.27/receipt.json)
+records deployment checks, retained failures and owner boundaries.
+Four [search diagnostics](../artifacts/upgrades/2026-12-15-cpa-v8.1.27/search-capabilities.json)
+completed. Explicit results plus sources returned 12 text results and 12 source
+references with valid strict JSON. The image query returned text results and
+zero image results. Counts vary by response. Consumer work is tracked in
+[Harden-LLM #194](<https://github.com/prls-co/harden-llm/issues/194>).
+
+The Claude account reported an invalid grant on the preceding digest.
+It still requires operator reauthentication. The Claude public smoke received
+HTTP 503. See [login instructions](operations.md) and repeat the public checks
+after renewing that credential. The full public suite remains open.
+
+## Retained release `v8.0.69-prls.2`
 
 - Upstream source: `f7ae8feeb3710319f524730849fbe32fde1751e4` ([v8.0.69](https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.0.69)).
 - Build source: `a83a0af9cf3f4c8cccddb053f4bbe15ac2f471ee`.

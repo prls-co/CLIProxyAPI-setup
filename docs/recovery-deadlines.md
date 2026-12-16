@@ -4,20 +4,19 @@ Owner: [#4](https://github.com/prls-co/CLIProxyAPI-setup/issues/4).
 Upstream: [#5842](https://github.com/router-for-me/CLIProxyAPI/issues/5842).
 Client correction: [utility-llm #38](https://github.com/prls-co/utility-llm/issues/38).
 
-Status: the maintained image `v8.0.69-prls.2` is deployed by immutable digest.
+The maintained image `v8.1.27-prls.2` is deployed by immutable digest.
 See [build, deployment and rollback evidence](patched-cpa-image.md).
-The CPA runtime configuration hash is unchanged; no credentials, retry policy,
-concurrency control, or CPAMP image was changed. The source patch below is the
-single deployed implementation, built by the explicit publication workflow.
+The CPA runtime configuration and retry policy are unchanged. Manager Plus
+was promoted separately to `v1.14.14`.
 
 ## Source-level correction
 
-The current upstream base is v8.0.69,
-`f7ae8feeb3710319f524730849fbe32fde1751e4`. Its recovery-deadline behavior is
+The current upstream base is v8.1.27,
+`466d4c96b57575601b078317a09e5ee12a142f54`. Its recovery-deadline behavior is
 already upstream. The retained local patch in
-`patches/cpa-recovery-deadlines.patch` adds cancellation lifecycle evidence
-and preserves the existing Linux credential-file owner during atomic replacement,
-and must be applied only to that pinned revision.
+`patches/cpa-recovery-deadlines.patch` adds cancellation lifecycle evidence,
+preserves ownership for both atomic credential writers and adapts Manager
+Plus requests to v8 management. Apply it only to that pinned revision.
 
 The ownership correction follows an observed v8 startup regression: atomic
 Codex credential replacement in the root container changed a host-owned `0600`

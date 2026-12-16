@@ -19,7 +19,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 status="$(curl -sS --max-time 20 -o "$tmp/page.html" -w '%{http_code}' "$CPAMP_PUBLIC_URL/management.html")"
 [[ "$status" == 200 ]]
-grep -Fq '<title>CPA Manager Plus' "$tmp/page.html"
+grep -Fq '<title>CPAMP</title>' "$tmp/page.html"
 
 status="$(curl -sS --max-time 20 -o "$tmp/unauth-status.json" -w '%{http_code}' "$CPAMP_PUBLIC_URL/status")"
 [[ "$status" == 401 ]]

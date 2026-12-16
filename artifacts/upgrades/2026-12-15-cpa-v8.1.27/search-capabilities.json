@@ -1,0 +1,102 @@
+{
+  "observedAt": "2026-12-16T03:07:56.430Z",
+  "model": "gpt-5.6-luna",
+  "noAutomaticRetries": true,
+  "cases": [
+    {
+      "name": "sources-and-citations",
+      "requestedInclude": [
+        "web_search_call.action.sources"
+      ],
+      "httpStatus": 200,
+      "status": "completed",
+      "model": "gpt-5.6-luna",
+      "searchCalls": 1,
+      "completedSearchCalls": 1,
+      "sourceCount": 12,
+      "sourceTypes": [
+        "url"
+      ],
+      "citationCount": 2,
+      "callsWithResultsField": 0,
+      "rawResultCount": 0,
+      "rawResultTypes": [],
+      "imageResultCount": 0,
+      "totalTokens": 8637,
+      "structuredJSONValid": null,
+      "durationMs": 7767
+    },
+    {
+      "name": "structured-sources",
+      "requestedInclude": [
+        "web_search_call.action.sources",
+        "web_search_call.results"
+      ],
+      "httpStatus": 200,
+      "status": "completed",
+      "model": "gpt-5.6-luna",
+      "searchCalls": 1,
+      "completedSearchCalls": 1,
+      "sourceCount": 12,
+      "sourceTypes": [
+        "url"
+      ],
+      "citationCount": 0,
+      "callsWithResultsField": 1,
+      "rawResultCount": 12,
+      "rawResultTypes": [
+        "text_result"
+      ],
+      "imageResultCount": 0,
+      "totalTokens": 8767,
+      "structuredJSONValid": true,
+      "durationMs": 5724
+    },
+    {
+      "name": "text-results",
+      "requestedInclude": [
+        "web_search_call.results"
+      ],
+      "httpStatus": 200,
+      "status": "completed",
+      "model": "gpt-5.6-luna",
+      "searchCalls": 1,
+      "completedSearchCalls": 1,
+      "sourceCount": 0,
+      "sourceTypes": [],
+      "citationCount": 1,
+      "callsWithResultsField": 1,
+      "rawResultCount": 12,
+      "rawResultTypes": [
+        "text_result"
+      ],
+      "imageResultCount": 0,
+      "totalTokens": 8506,
+      "structuredJSONValid": null,
+      "durationMs": 4201
+    },
+    {
+      "name": "image-results",
+      "requestedInclude": [
+        "web_search_call.results"
+      ],
+      "httpStatus": 200,
+      "status": "completed",
+      "model": "gpt-5.6-luna",
+      "searchCalls": 2,
+      "completedSearchCalls": 2,
+      "sourceCount": 0,
+      "sourceTypes": [],
+      "citationCount": 1,
+      "callsWithResultsField": 2,
+      "rawResultCount": 12,
+      "rawResultTypes": [
+        "text_result"
+      ],
+      "imageResultCount": 0,
+      "totalTokens": 8679,
+      "structuredJSONValid": null,
+      "durationMs": 7413
+    }
+  ]
+}

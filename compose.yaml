@@ -2,7 +2,7 @@ name: cliproxyapi-setup
 
 services:
   cli-proxy-api:
-    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5
+    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655
     restart: unless-stopped
     command:
       - ./CLIProxyAPI
@@ -34,7 +34,7 @@ services:
       start_period: 10s
 
   cpa-manager-plus:
-    image: seakee/cpa-manager-plus@sha256:5897b299887dbe7a8fa2e23850fe64949e5a60a94ba5e5aebd3acd810e710351
+    image: seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773
     restart: unless-stopped
     environment:
       HTTP_ADDR: 0.0.0.0:18317
@@ -108,14 +108,14 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - wget -qO- http://127.0.0.1:4000/management.html | grep -q 'CPA Manager Plus'
+        - wget -qO- http://127.0.0.1:4000/management.html | grep -Fq '<title>CPAMP</title>'
       interval: 10s
       timeout: 3s
       retries: 6
       start_period: 5s
 
   cloudflared-token-init:
-    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5
+    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655
     profiles:
       - public
     restart: "no"

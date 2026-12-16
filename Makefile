@@ -13,6 +13,7 @@ test-static:
 	@bash tests/static/switch_current_machine_contract.sh
 
 test-unit:
+	@python3 tests/unit/usage_event.py
 	@bash tests/unit/public_edge_config.sh
 	@node --test tests/unit/responses_stream_lifecycle.cjs
 	@node --test tests/unit/patched_image_contract.cjs
@@ -34,6 +35,7 @@ test-contract:
 	@node tests/contract/reasoning_effort.cjs
 
 test-observability:
+	@python3 tests/integration/management_v8.py
 	@bash tests/integration/cpamp_collection.sh
 
 test-public:

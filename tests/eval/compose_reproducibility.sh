@@ -36,10 +36,10 @@ done
 cmp -s "$tmp/cpa-1.yaml" "$tmp/cpa-2.yaml"
 cmp -s "$tmp/compose-1.json" "$tmp/compose-2.json"
 
-cpa_expected='sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5'
-cpamp_expected='sha256:5897b299887dbe7a8fa2e23850fe64949e5a60a94ba5e5aebd3acd810e710351'
-cpa_actual="$(docker buildx imagetools inspect ghcr.io/prls-co/cli-proxy-api-patched:v8.0.69-prls.2-a83a0af9cf3f4c8cccddb053f4bbe15ac2f471ee | awk '/^Digest:/ {print $2; exit}')"
-cpamp_actual="$(docker buildx imagetools inspect seakee/cpa-manager-plus:v1.11.2 | awk '/^Digest:/ {print $2; exit}')"
+cpa_expected='sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655'
+cpamp_expected='sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773'
+cpa_actual="$(docker buildx imagetools inspect ghcr.io/prls-co/cli-proxy-api-patched:v8.1.27-prls.2-a329a758e166cb47353ae3e31c2b4ac204f7f345 | awk '/^Digest:/ {print $2; exit}')"
+cpamp_actual="$(docker buildx imagetools inspect seakee/cpa-manager-plus:v1.14.14 | awk '/^Digest:/ {print $2; exit}')"
 [[ "$cpa_actual" == "$cpa_expected" ]]
 [[ "$cpamp_actual" == "$cpamp_expected" ]]
 

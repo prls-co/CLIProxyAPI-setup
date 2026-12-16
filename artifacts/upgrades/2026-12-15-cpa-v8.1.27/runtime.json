@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-16T03:22:10.834269+00:00",
+  "images": {
+    "cli-proxy-api": {
+      "image": "ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655",
+      "version": "v8.1.27-prls.2",
+      "revision": "a329a758e166cb47353ae3e31c2b4ac204f7f345"
+    },
+    "cpa-manager-plus": {
+      "image": "seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773",
+      "version": "1.14.14",
+      "revision": "ef83c0815203a9d595dbf0537bab6361458ec832"
+    }
+  },
+  "binarySha256": "a80432711bd1b485c5b2fe0ccfbe5779a538174f1b3bdbc6df34f00243f28681",
+  "allPrivateServicesHealthy": true,
+  "connectorUnchanged": true,
+  "runtimeConfigUnchanged": true,
+  "credentials": {
+    "operatorOwnedMode0600": 2
+  },
+  "sqlite": {
+    "previousRowsRetained": 143697,
+    "totalEvents": 143796,
+    "quickCheck": "ok"
+  },
+  "management": {
+    "test": "TEST-029",
+    "status": "pass",
+    "credentials": 2,
+    "collectorRunning": true,
+    "events": 143796,
+    "inFlight": 0
+  },
+  "managementLogDelta": {
+    "/v8/management/config": 2,
+    "/v8/management/credentials": 2
+  }
+}

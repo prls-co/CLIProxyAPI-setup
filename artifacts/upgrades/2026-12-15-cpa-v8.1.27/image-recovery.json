@@ -1,0 +1,40 @@
+[
+  {
+    "test": "TEST-024",
+    "status": "pass",
+    "startedAt": "2026-12-16T03:07:08.343Z",
+    "requestRetry": 0,
+    "upstreamCalls": 2,
+    "responses": [
+      {
+        "status": 503,
+        "retryAfter": null,
+        "durationMs": 19
+      },
+      {
+        "status": 503,
+        "retryAfter": "3",
+        "durationMs": 6
+      },
+      {
+        "status": 200,
+        "retryAfter": null,
+        "durationMs": 4
+      }
+    ]
+  },
+  {
+    "test": "TEST-024",
+    "status": "pass",
+    "startedAt": "2026-12-16T03:07:12.586Z",
+    "requestRetry": 3,
+    "upstreamCalls": 2,
+    "responses": [
+      {
+        "status": 200,
+        "retryAfter": null,
+        "durationMs": 3734
+      }
+    ]
+  }
+]
