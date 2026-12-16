@@ -1,3 +1,255 @@
+diff --git a/internal/api/handlers/management/config_v8.go b/internal/api/handlers/management/config_v8.go
+index e147851..3692927 100644
+--- a/internal/api/handlers/management/config_v8.go
++++ b/internal/api/handlers/management/config_v8.go
+@@ -34,6 +34,24 @@ func (h *Handler) ConfigV8(c *gin.Context) {
+ 		c.JSON(http.StatusInternalServerError, gin.H{"error": "read_failed"})
+ 		return
+ 	}
++	// Preserve the existing Manager Plus JSON contract behind the v8
++	// authentication and configuration lock. Never return raw management
++	// settings to a client expecting the legacy effective configuration.
++	view, _ := c.Request.Context().Value(managerViewKey{}).(string)
++	if c.Request.Method == http.MethodGet && view != "" {
++		c.Header("Cache-Control", "no-store")
++		switch view {
++		case "/config":
++			c.JSON(http.StatusOK, new(*h.cfg))
++			return
++		case "/api-keys":
++			c.JSON(http.StatusOK, gin.H{"api-keys": h.cfg.APIKeys})
++			return
++		case "/usage-statistics-enabled":
++			c.JSON(http.StatusOK, gin.H{"usage-statistics-enabled": h.cfg.UsageStatisticsEnabled})
++			return
++		}
++	}
+ 	diskHash := onDisk.SourceHash()
+ 	ifMatch := c.Request.Header.Values("If-Match")
+ 	if c.Request.Method != http.MethodGet && !ifMatchSatisfied(ifMatch, diskHash) {
+@@ -118,6 +136,19 @@ func (h *Handler) ConfigV8(c *gin.Context) {
+ 			c.JSON(clienterror.HTTPStatusFromErrorOr(errRead, http.StatusBadRequest), gin.H{"error": "invalid_body"})
+ 			return
+ 		}
++		if view == "/usage-statistics-enabled" {
++			var value struct {
++				Value *bool `json:"value"`
++			}
++			if json.Unmarshal(body, &value) != nil || value.Value == nil {
++				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_body"})
++				return
++			}
++			body = []byte("false")
++			if *value.Value {
++				body = []byte("true")
++			}
++		}
+ 		if !yamlRequest && !json.Valid(body) {
+ 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_json"})
+ 			return
+diff --git a/internal/api/handlers/management/manager_plus_v8.go b/internal/api/handlers/management/manager_plus_v8.go
+new file mode 100644
+index 0000000..6123660
+--- /dev/null
++++ b/internal/api/handlers/management/manager_plus_v8.go
+@@ -0,0 +1,80 @@
++package management
++
++import (
++	"context"
++	"net/http"
++	"strings"
++)
++
++// Manager Plus 1.x uses a legacy wire format. Dispatch its built-in management
++// calls through the authenticated v8 routes without a loopback hop or replay.
++// Plugin paths, unknown operations and the inference API pass through unchanged.
++type managerViewKey struct{}
++
++var managerRoutes = map[string]string{
++	"GET /config":                   "/config",
++	"GET /config.yaml":              "/config.yaml",
++	"GET /api-keys":                 "/config/access/api-keys",
++	"GET /usage-statistics-enabled": "/config/observability/usage/usage-statistics-enabled",
++	"PUT /usage-statistics-enabled": "/config/observability/usage/usage-statistics-enabled",
++	"GET /auth-files":               "/credentials",
++	"POST /auth-files":              "/credentials",
++	"DELETE /auth-files":            "/credentials",
++	"GET /auth-files/models":        "/credentials/models",
++	"GET /auth-files/download":      "/credentials/download",
++	"PATCH /auth-files/fields":      "/credentials/fields",
++	"PATCH /auth-files/status":      "/credentials/status",
++	"POST /auth-files/refresh":      "/credentials/refresh",
++	"GET /usage-queue":              "/observability/usage/queue",
++	"GET /api-key-usage":            "/observability/usage/api-keys",
++	"GET /logs":                     "/observability/logs",
++	"DELETE /logs":                  "/observability/logs",
++	"GET /request-error-logs":       "/observability/logs/errors",
++	"POST /api-call":                "/requests/api-call",
++	"POST /reset-quota":             "/routing/cooldown/reset",
++	"GET /latest-version":           "/server/latest-version",
++	"GET /plugins":                  "/plugins",
++	"GET /plugin-store":             "/plugins/store",
++	"GET /get-auth-status":          "/oauth/status",
++	"DELETE /oauth-session":         "/oauth/session",
++	"GET /oauth-callback":           "/oauth/callback",
++	"POST /oauth-callback":          "/oauth/callback",
++}
++
++func ManagerPlusV8(next http.Handler) http.Handler {
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		const base = "/v0/management"
++		path, ok := strings.CutPrefix(r.URL.Path, base)
++		if !ok || r.URL.RawPath != "" || !strings.HasPrefix(path, "/") {
++			next.ServeHTTP(w, r)
++			return
++		}
++		target := managerRoutes[r.Method+" "+path]
++		provider := ""
++		if r.Method == "GET" {
++			switch path {
++			case "/codex-auth-url", "/anthropic-auth-url":
++				provider = strings.TrimSuffix(strings.TrimPrefix(path, "/"), "-auth-url")
++				target = "/oauth/auth-url"
++			}
++			for _, pair := range [][2]string{{"/model-definitions/", "/routing/model-definitions/"}, {"/request-log-by-id/", "/observability/logs/requests/"}, {"/request-error-logs/", "/observability/logs/errors/"}} {
++				if value, ok := strings.CutPrefix(path, pair[0]); ok && value != "" && value != "." && value != ".." && !strings.Contains(value, "/") {
++					target = pair[1] + value
++				}
++			}
++		}
++		if target == "" {
++			next.ServeHTTP(w, r)
++			return
++		}
++		req := r.Clone(context.WithValue(r.Context(), managerViewKey{}, path))
++		req.URL.Path = "/v8/management" + target
++		if provider != "" {
++			q := req.URL.Query()
++			q.Set("provider", provider)
++			req.URL.RawQuery = q.Encode()
++		}
++		req.RequestURI = req.URL.RequestURI()
++		next.ServeHTTP(w, req)
++	})
++}
+diff --git a/internal/api/manager_plus_v8_test.go b/internal/api/manager_plus_v8_test.go
+new file mode 100644
+index 0000000..bd1a83b
+--- /dev/null
++++ b/internal/api/manager_plus_v8_test.go
+@@ -0,0 +1,98 @@
++package api
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/MoeForge/moego/ojson"
++	"github.com/gin-gonic/gin"
++	"github.com/router-for-me/CLIProxyAPI/v8/internal/api/handlers/management"
++	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
++)
++
++// Deliberately install ONLY v8 handlers. A v0 fallback must fail this gate.
++func TestManagerPlusV8WithoutLegacyRoutes(t *testing.T) {
++	path := filepath.Join(t.TempDir(), "config.yaml")
++	raw := "port: 8317\nusage-statistics-enabled: true\nredis-usage-queue-retention-seconds: 3600\napi-keys: [synthetic]\nremote-management: {secret-key: synthetic-management}\n"
++	if err := os.WriteFile(path, []byte(raw), 0600); err != nil {
++		t.Fatal(err)
++	}
++	cfg, err := config.LoadConfig(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	cfg.AuthDir = t.TempDir()
++	h := management.NewHandler(cfg, path, nil)
++	h.SetLocalPassword("synthetic-management")
++	s := &Server{cfg: cfg, engine: gin.New(), mgmt: h}
++	s.managementRoutesEnabled.Store(true)
++	s.registerManagementV8Routes()
++	handler := management.ManagerPlusV8(s.engine)
++	for _, tc := range []struct {
++		path      string
++		status    int
++		key, want string
++	}{
++		{"/v0/management/config", 200, "usage-statistics-enabled", "true"},
++		{"/v0/management/config", 200, "redis-usage-queue-retention-seconds", "3600"},
++		{"/v0/management/api-keys", 200, "api-keys.0", "synthetic"},
++		{"/v0/management/auth-files", 200, "files.#", "0"},
++		{"/v0/management/usage-queue?count=0", 400, "error", "count must be a positive integer"},
++		{"/v0/management/usage-queue?count=1", 200, "#", "0"},
++		{"/v8/management/config", 200, "observability.usage.usage-statistics-enabled", "true"},
++	} {
++		for _, key := range []string{"", "wrong", "synthetic-management"} {
++			authorized := key == "synthetic-management"
++			req := httptest.NewRequest("GET", tc.path, nil)
++			req.RemoteAddr = "127.0.0.1:3456"
++			want := http.StatusUnauthorized
++			if key != "" {
++				req.Header.Set("Authorization", "Bearer "+key)
++			}
++			if authorized {
++				want = tc.status
++			}
++			rec := httptest.NewRecorder()
++			handler.ServeHTTP(rec, req)
++			if rec.Code != want {
++				t.Fatalf("%s got %d want %d", tc.path, rec.Code, want)
++			}
++			if strings.Contains(rec.Body.String(), "synthetic-management") {
++				t.Fatal("management secret in body")
++			}
++			if authorized && ojson.Get(rec.Body.String(), tc.key).String() != tc.want {
++				t.Fatalf("unexpected %s projection for %s", tc.key, tc.path)
++			}
++		}
++	}
++}
++
++func TestManagerPlusV8Dispatch(t *testing.T) {
++	for _, tc := range []struct{ method, from, to string }{
++		{"GET", "/v1/models", "/v1/models"},
++		{"GET", "/v0/management/codex-auth-url?provider=other&x=1", "/v8/management/oauth/auth-url?provider=codex&x=1"},
++		{"POST", "/v0/management/api-call", "/v8/management/requests/api-call"},
++		{"PATCH", "/v0/management/auth-files/status?name=a", "/v8/management/credentials/status?name=a"},
++		{"DELETE", "/v0/management/auth-files?name=a", "/v8/management/credentials?name=a"},
++		{"GET", "/v0/management/auth-files/download?name=x", "/v8/management/credentials/download?name=x"},
++		{"GET", "/v0/management/model-definitions/codex", "/v8/management/routing/model-definitions/codex"},
++		{"GET", "/v0/management/custom-plugin", "/v0/management/custom-plugin"},
++		{"POST", "/v0/management/config", "/v0/management/config"},
++		{"GET", "/v0/management/auth-files%2Fstatus", "/v0/management/auth-files%2Fstatus"},
++	} {
++		calls := 0
++		management.ManagerPlusV8(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++			calls++
++			if r.RequestURI != tc.to || r.Method != tc.method {
++				t.Errorf("dispatch %s %s wanted %s", tc.method, r.RequestURI, tc.to)
++			}
++		})).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(tc.method, tc.from, nil))
++		if calls != 1 {
++			t.Fatal("request must be dispatched exactly once")
++		}
++	}
++}
+diff --git a/internal/api/server.go b/internal/api/server.go
+index 5a49772..0300c73 100644
+--- a/internal/api/server.go
++++ b/internal/api/server.go
+@@ -299,7 +299,7 @@ func NewServer(cfg *config.Config, authManager *auth.Manager, accessManager *sdk
+ 	// Create HTTP server
+ 	s.server = &http.Server{
+ 		Addr:              fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
+-		Handler:           wrapUnconsumedRequestBodyHandler(engine),
++		Handler:           wrapUnconsumedRequestBodyHandler(managementHandlers.ManagerPlusV8(engine)),
+ 		ReadHeaderTimeout: muxSniffDeadline,
+ 	}
+ 
 diff --git a/internal/auth/codex/token.go b/internal/auth/codex/token.go
 index d4b5a76..83fd22e 100644
 --- a/internal/auth/codex/token.go

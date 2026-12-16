@@ -1,7 +1,7 @@
 {
-  "version": "v8.1.27-prls.1",
+  "version": "v8.1.27-prls.2",
   "upstreamCommit": "466d4c96b57575601b078317a09e5ee12a142f54",
-  "patchSha256": "500f28d10b9be0f62353832950e6e51c2398ffcd3ab0fc8b1c542e1c0442e8af",
+  "patchSha256": "9c3a47abf77daaf0061a515bdb76101dcc0f2b1012a3f659bbad58c9b95f192c",
   "builderImage": "golang:1.26-bookworm@sha256:dc40a13b61304647ed7e5d581d246b86413dfc29d63c6d018310feb93cd98fc0",
   "runtimeImage": "eceasy/cli-proxy-api@sha256:6c2c8a7904799bd29a3f7f92a598555d8321b6a5682000b87af4495c5704fa72",
   "imageRepository": "ghcr.io/prls-co/cli-proxy-api-patched",
