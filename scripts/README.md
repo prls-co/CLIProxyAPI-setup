@@ -47,3 +47,8 @@ repo.
 The generated public edge adds `X-CPA-Origin-Hostname` to API responses. It
 defaults to the hostname of the machine that rendered the edge; set
 `CPA_ORIGIN_HOSTNAME` in `.env` when an explicit stable identity is preferred.
+
+`cpamp-cleanup-derived.sh` pauses only `cpa-manager-plus` (keeping CPA online),
+runs `cleanup-derived --db-path /data/usage.sqlite` using the pinned Manager
+Plus image, restarts `cpa-manager-plus`, and verifies `/status` reports
+`databaseMaintenance.required == false` and a healthy collector.

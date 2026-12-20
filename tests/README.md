@@ -23,7 +23,8 @@ failed against the first v8 image and passed after the ownership correction;
 the image build must execute it, rather than skip it on a non-root host.
 
 `TEST-029` compares private v8 usage configuration and credential identities
-with Manager Plus, checks the collector and reads the in-flight count.
+with Manager Plus, checks the collector and `databaseMaintenance.required == false`,
+and reads the in-flight count.
 It never reads the destructive queue. The image build runs the management
 tests with only v8 routes registered and synthetic credentials.
 
@@ -73,4 +74,8 @@ an explicit timezone offset. No real credential or model call is used.
 read the local SQLite database in read-only mode. They extract only the CPA
 request UUID from the trace header and require a unique successful event for
 the requested model and time window. This avoids downloading the full history
-on every sample. Run these tests on the Compose host with its database mounted.
+on every sample. `TEST-007` also verifies the collected event is exposed by
+Manager Plus's `POST /v0/management/monitoring/analytics` API, preserves
+caller `MODEL` overrides, and checks active Antigravity collection
+(`agy/gemini-4-carbon`) when an enabled Antigravity credential is present.
+Run these tests on the Compose host with its database mounted.

@@ -1,15 +1,38 @@
 {
   "test": "TEST-007",
   "status": "pass",
-  "correlation_id": "test007-20260817T192056Z-1403113",
-  "cpamp_request_id": "6baf1cbc",
-  "correlation_method": "serial event-count delta and timestamp window",
-  "model": "gpt-5.4-mini",
+  "correlation_id": "test007-20261220T115301Z-3172303",
+  "cpamp_request_id": "01a2934c-4f04-7ac1-a8b7-da0ace523f0f",
+  "correlation_method": "exact CPA request UUID and collector delta",
+  "model": "gpt-6-astra",
+  "provider": "codex",
+  "resolved_model": "gpt-6-astra",
+  "monitoring_api_visible": true,
   "failed": false,
-  "baseline_events": 26989,
-  "final_events": 26990,
-  "last_consumed_at": 1786994458436,
-  "last_inserted_at": 1786994458451,
-  "latency_ms": 1545,
-  "total_tokens": 32
+  "baseline_events": 161180,
+  "final_events": 161181,
+  "last_consumed_at": 1797767582739,
+  "last_inserted_at": 1797767582775,
+  "latency_ms": 1294,
+  "total_tokens": 32,
+  "additional_models": [
+    {
+      "test": "TEST-007",
+      "status": "pass",
+      "correlation_id": "test007-20261220T115301Z-3172303-antigravity",
+      "cpamp_request_id": "01a2934c-56f6-7ec7-ba08-7035d2b037f0",
+      "correlation_method": "exact CPA request UUID and collector delta",
+      "model": "agy/gemini-4-carbon",
+      "provider": "antigravity",
+      "resolved_model": "gemini-4-carbon-low",
+      "monitoring_api_visible": true,
+      "failed": false,
+      "baseline_events": 161181,
+      "final_events": 161182,
+      "last_consumed_at": 1797767588530,
+      "last_inserted_at": 1797767588558,
+      "latency_ms": 5051,
+      "total_tokens": 61
+    }
+  ]
 }

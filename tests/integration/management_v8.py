@@ -52,9 +52,16 @@ def main():
     collector = status["collector"]
     if collector["collector"] != "running" or collector.get("lastError"):
         raise RuntimeError("usage collector is unhealthy")
+    maintenance = status.get("databaseMaintenance") or {}
+    if maintenance.get("required") or maintenance.get("performanceDegraded"):
+        raise RuntimeError(
+            "Manager Plus database maintenance required (run scripts/cpamp-cleanup-derived.sh)"
+        )
     print(json.dumps({
         "test": "TEST-029", "status": "pass", "credentials": len(credentials),
-        "collectorRunning": True, "events": status["events"],
+        "collectorRunning": True,
+        "databaseMaintenanceRequired": False,
+        "events": status["events"],
         "inFlight": cpa("observability/requests/in-flight")["in_flight"],
     }))
 

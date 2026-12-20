@@ -115,8 +115,30 @@ bash tests/e2e/public_dashboard.sh
 ```
 
 Healthy collector status has `collector.collector == "running"`, an empty
-`collector.lastError`, and advancing consumption and insertion timestamps after
-a request.
+`collector.lastError`, `databaseMaintenance.required == false`, and advancing
+consumption and insertion timestamps after a request.
+
+If `/status` reports `databaseMaintenance.required == true` (for example,
+deferred SQLite indexes left behind after a Manager Plus upgrade), create and
+verify a backup first, then run the offline derived-maintenance wrapper while
+keeping CPA online:
+
+```bash
+archive="$(bash scripts/backup.sh)"
+bash scripts/restore-test.sh "$archive" | jq .
+unset archive
+bash scripts/cpamp-cleanup-derived.sh
+```
+
+Note on Manager Plus UI visibility for Antigravity / Gemini 4 models:
+
+- Dashboard (`/v0/management/dashboard/summary`) and Monitoring Center both
+  default to **Today**. Switch Monitoring Center to `7d`, `14d`, `30d`, or
+  `all` when checking older Gemini 4 traffic.
+- Monitoring analytics indexes and filters by the requested model name
+  (`agy/gemini-4-neon`, `agy/gemini-4-carbon`, or pre-prefix `gemini-4-*`),
+  not the effort-suffixed `resolved_model` (`gemini-4-*-low`/`high`). Filter
+  by provider `antigravity` to view all Gemini 4 calls across model aliases.
 
 ## Subscription login
 
