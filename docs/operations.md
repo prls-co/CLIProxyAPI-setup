@@ -203,9 +203,10 @@ canonical Fish smoke script and `make test-public` executes it.
 `make test-public` also loads the real `/home/kirill/p/utility-llm` CPA profile
 and requires its current `gpt-5.6-luna` consumer profile, streaming and
 non-streaming Responses, strict JSON Schema, and native `web_search`, then runs
-the Fish Claude subscription smoke. That test should be run after
-utility-llm's CPA migration is committed and its local runtime credentials use
-`CPA_API_KEY`.
+`tests/e2e/public_claude.sh` (which skips `scripts/smoke-claude.fish` unless an
+active Claude OAuth credential is present or `INCLUDE_CLAUDE_SMOKE=1` is set).
+That test should be run after utility-llm's CPA migration is committed and its
+local runtime credentials use `CPA_API_KEY`.
 
 CPA does not set a server-side default model. Each request selects its model;
 `gpt-6-astra` is the setup-owned automated Codex contract-test baseline and the

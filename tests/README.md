@@ -40,9 +40,11 @@ JSON Schema, and native web search in one request with a 20-second hard limit.
 It also runs contracted `reasoningEffort: "lowest"` calls for CPA Luna and Sol
 using utility-llm's existing per-model mapping and mismatch guard. Each call
 has the same 20-second hard limit.
-The public target also invokes `fish scripts/smoke-claude.fish`, which proves
-that `claude-sonnet-5` is served through the persisted Claude subscription and
-prints only the expected `claude-ok` sentinel.
+The public target also invokes `tests/e2e/public_claude.sh` (`TEST-030`), which
+runs `fish scripts/smoke-claude.fish` only when an active (non-disabled) Claude
+OAuth credential is present in `state/cpa/auths/` or `INCLUDE_CLAUDE_SMOKE=1`
+is set. When active, it proves that `claude-sonnet-5` is served through the
+persisted Claude subscription and prints only the expected `claude-ok` sentinel.
 
 `node tests/contract/responses_stream_lifecycle.cjs` is an opt-in `TEST-016`
 diagnostic: it completes one native `max` Astra response and cancels another

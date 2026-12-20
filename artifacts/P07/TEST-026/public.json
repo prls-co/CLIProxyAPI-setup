@@ -1,7 +1,7 @@
 {
   "test": "TEST-026",
   "status": "pass",
-  "checkedAt": "2026-10-04T08:00:36.005Z",
+  "checkedAt": "2026-12-20T12:34:24.973Z",
   "route": "public",
   "results": [
     {
@@ -12,7 +12,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 2269
+      "durationMs": 1193
     },
     {
       "model": "gpt-5.6-luna",
@@ -22,7 +22,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 1683
+      "durationMs": 1820
     },
     {
       "model": "gpt-5.6-luna",
@@ -32,7 +32,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 2013
+      "durationMs": 1209
     },
     {
       "model": "gpt-5.6-luna",
@@ -42,7 +42,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 3046
+      "durationMs": 1261
     },
     {
       "model": "gpt-6-astra",
@@ -52,7 +52,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 4488
+      "durationMs": 1656
     },
     {
       "model": "gpt-6-astra",
@@ -62,7 +62,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 4346
+      "durationMs": 2728
     },
     {
       "model": "gpt-6-astra",
@@ -72,7 +72,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 2145
+      "durationMs": 2293
     },
     {
       "model": "gpt-6-astra",
@@ -82,7 +82,7 @@
       "status": "completed",
       "strictSchema": true,
       "originVerified": true,
-      "durationMs": 2006
+      "durationMs": 1980
     }
   ]
 }

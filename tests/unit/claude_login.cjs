@@ -94,3 +94,65 @@ test('Claude login preserves a failed Docker exit', () => {
   assert.equal(result.status, 7);
   assert.doesNotMatch(result.stdout, /Claude OAuth state is ready/);
 });
+
+function runOptionalClaudeSmoke({ auths = [], include = '0', fishExit = 0 } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cpa-claude-smoke-test-'));
+  fs.chmodSync(root, 0o700);
+  try {
+    for (const dir of ['tests/e2e', 'scripts', 'state/cpa/auths', 'bin']) {
+      fs.mkdirSync(path.join(root, dir), { recursive: true, mode: 0o700 });
+    }
+    fs.copyFileSync(
+      path.join(repo, 'tests/e2e/public_claude.sh'),
+      path.join(root, 'tests/e2e/public_claude.sh')
+    );
+    fs.chmodSync(path.join(root, 'tests/e2e/public_claude.sh'), 0o755);
+    fs.writeFileSync(path.join(root, 'scripts/smoke-claude.fish'), '#!/usr/bin/env fish\n');
+    auths.forEach((auth, index) => {
+      fs.writeFileSync(
+        path.join(root, `state/cpa/auths/auth-${index}.json`),
+        JSON.stringify(auth),
+        { mode: 0o600 }
+      );
+    });
+    const fakeFish = `#!/usr/bin/env bash
+printf 'mock-fish-invoked %s\\n' "$*"
+exit ${fishExit}
+`;
+    fs.writeFileSync(path.join(root, 'bin/fish'), fakeFish, { mode: 0o700 });
+    return spawnSync('bash', [path.join(root, 'tests/e2e/public_claude.sh')], {
+      cwd: root,
+      encoding: 'utf8',
+      timeout: 10000,
+      env: {
+        PATH: `${path.join(root, 'bin')}:${process.env.PATH}`,
+        INCLUDE_CLAUDE_SMOKE: include,
+      },
+    });
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('TEST-030 optional Claude public smoke skips cleanly when no active Claude auth exists', () => {
+  for (const auths of [
+    [],
+    [{ type: 'codex' }, { type: 'antigravity', disabled: false }],
+    [{ type: 'codex' }, { type: 'claude', disabled: true }],
+  ]) {
+    const result = runOptionalClaudeSmoke({ auths });
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    assert.match(result.stdout, /Claude public smoke skipped/);
+    assert.doesNotMatch(result.stdout, /mock-fish-invoked/);
+  }
+});
+
+test('TEST-030 optional Claude public smoke runs when active Claude auth exists or opt-in is forced', () => {
+  const active = runOptionalClaudeSmoke({ auths: [{ type: 'claude', disabled: false }] });
+  assert.equal(active.status, 0, active.stderr + active.stdout);
+  assert.match(active.stdout, /mock-fish-invoked scripts\/smoke-claude\.fish/);
+
+  const forced = runOptionalClaudeSmoke({ auths: [{ type: 'codex' }], include: '1', fishExit: 5 });
+  assert.equal(forced.status, 5);
+  assert.match(forced.stdout, /mock-fish-invoked scripts\/smoke-claude\.fish/);
+});

@@ -7,8 +7,9 @@ The gateway uses bearer authentication and persisted provider OAuth sessions.
 The active subscriptions are Codex and Gemini through Antigravity. The separate
 Claude subscription has ended. Setup-owned local and public Codex contract tests
 use `gpt-6-astra` with low reasoning. CPA does not configure a server-side
-default model. Each request selects its model. The final Claude check in
-`make test-public` requires a working Claude subscription.
+default model. Each request selects its model. The optional Claude check in
+`make test-public` (`tests/e2e/public_claude.sh`) automatically skips unless an
+active Claude OAuth credential is present or `INCLUDE_CLAUDE_SMOKE=1` is set.
 CPA Manager Plus is available at `https://cpa.prls.co/management.html` using
 its native admin-key login. All raw service ports remain loopback-only.
 
