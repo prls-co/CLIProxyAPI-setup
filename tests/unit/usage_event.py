@@ -46,6 +46,36 @@ class UsageEventTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 event.usage_event(path, "id", "test", 100)
 
+    def test_optional_provider_and_model_identity_columns(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "events-v114.sqlite"
+            db = sqlite3.connect(path)
+            self.addCleanup(db.close)
+            db.execute(
+                """CREATE TABLE usage_events (
+                       request_id, model, requested_model, resolved_model, response_model,
+                       provider, timestamp_ms, created_at_ms, failed, latency_ms,
+                       total_tokens, raw_json, source
+                   )"""
+            )
+            db.execute(
+                """INSERT INTO usage_events VALUES (
+                       'req-agy-1', 'agy/gemini-4-carbon', 'agy/gemini-4-carbon',
+                       'gemini-4-carbon-low', 'gemini-4-carbon', 'antigravity',
+                       1000, 1015, 0, 12, 54, 'private-raw', 'private@example.com'
+                   )"""
+            )
+            db.commit()
+            row = event.usage_event(path, "req-agy-1", "agy/gemini-4-carbon", 1000)
+            self.assertIsNotNone(row)
+            self.assertIs(row["failed"], False)
+            self.assertEqual(row["provider"], "antigravity")
+            self.assertEqual(row["requested_model"], "agy/gemini-4-carbon")
+            self.assertEqual(row["resolved_model"], "gemini-4-carbon-low")
+            self.assertEqual(row["response_model"], "gemini-4-carbon")
+            self.assertNotIn("raw_json", row)
+            self.assertNotIn("source", row)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,9 +22,24 @@ def usage_event(database, identifier, model, started_ms):
     db = sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)
     try:
         db.row_factory = sqlite3.Row
+        available = {
+            row["name"]
+            for row in db.execute("PRAGMA table_info(usage_events)").fetchall()
+        }
+        columns = [
+            "request_id",
+            "model",
+            "timestamp_ms",
+            "created_at_ms",
+            "failed",
+            "latency_ms",
+            "total_tokens",
+        ]
+        for optional in ("provider", "requested_model", "resolved_model", "response_model"):
+            if optional in available:
+                columns.append(optional)
         rows = db.execute(
-            """SELECT request_id, model, timestamp_ms, created_at_ms, failed,
-                      latency_ms, total_tokens
+            f"""SELECT {", ".join(columns)}
                FROM usage_events WHERE request_id=? AND model=? AND timestamp_ms>=?
                  AND failed=0 LIMIT 2""",
             (identifier, model, started_ms),

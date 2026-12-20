@@ -5,10 +5,14 @@ export LC_ALL=C
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
+caller_model="${MODEL-}"
 # shellcheck source=scripts/lib/common.sh
 source scripts/lib/common.sh
 source scripts/lib/sse.sh
 load_env
+if [[ -n "$caller_model" ]]; then
+  MODEL="$caller_model"
+fi
 
 : "${CPA_LOCAL_BASE_URL:=http://127.0.0.1:8317}"
 : "${MODEL:=gpt-6-astra}"

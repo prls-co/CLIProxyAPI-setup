@@ -5,9 +5,13 @@ export LC_ALL=C
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
+caller_model="${MODEL-}"
 # shellcheck source=scripts/lib/common.sh
 source scripts/lib/common.sh
 load_env
+if [[ -n "$caller_model" ]]; then
+  MODEL="$caller_model"
+fi
 
 : "${CPAMP_BASE_URL:=http://127.0.0.1:18317}"
 : "${CPA_LOCAL_BASE_URL:=http://127.0.0.1:8317}"
