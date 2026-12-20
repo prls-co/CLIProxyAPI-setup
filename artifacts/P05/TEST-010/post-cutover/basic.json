@@ -1,95 +1,139 @@
 {
   "type": "response.completed",
+  "sequence_number": 11,
+  "safety_buffering": false,
   "response": {
-    "id": "resp_0df7e374a80f5466016a835ff5b278819a8ed47523f3250666",
+    "input_transformations": [],
+    "id": "resp_051928e2d45fb495016b27cb35855887d0bd2a4a1e4a29af53",
     "object": "response",
-    "created_at": 1786994677,
+    "created_at": 1797770037,
+    "completed_at": 1797770038,
     "status": "completed",
     "background": false,
-    "completed_at": 1786994678,
-    "error": null,
     "frequency_penalty": 0.0,
-    "incomplete_details": null,
-    "instructions": null,
-    "max_output_tokens": null,
-    "max_tool_calls": null,
-    "model": "gpt-5.4-mini-2026-03-17",
+    "presence_penalty": 0.0,
     "moderation": null,
+    "model": "gpt-6-astra",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": null,
     "output": [
       {
-        "id": "msg_0df7e374a80f5466016a835ff62344819ab64a2da773858b8d",
         "type": "message",
+        "id": "msg_051928e2d45fb495016b27cb36902487d0aa50d81537ed50e8",
+        "role": "assistant",
         "status": "completed",
         "content": [
           {
             "type": "output_text",
+            "text": "CPA_AUTH_READY",
             "annotations": [],
-            "logprobs": [],
-            "text": "CPA_AUTH_READY"
+            "logprobs": []
           }
         ],
-        "phase": "final_answer",
-        "role": "assistant"
+        "phase": "final_answer"
       }
     ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
     "parallel_tool_calls": true,
-    "presence_penalty": 0.0,
-    "previous_response_id": null,
     "prompt_cache_key": "6b87b8cc-ca7e-5099-8089-8f304b36aedd",
     "prompt_cache_retention": "24h",
-    "reasoning": {
-      "context": "current_turn",
-      "effort": "none",
-      "mode": "standard",
-      "summary": null
-    },
-    "safety_identifier": "user-54LhlJqikHgQmCU08w6ApxKs",
-    "service_tier": "default",
-    "store": false,
-    "temperature": 1.0,
     "text": {
       "format": {
         "type": "text"
       },
       "verbosity": "medium"
     },
-    "tool_choice": "auto",
-    "tool_usage": {
-      "image_gen": {
-        "input_tokens": 0,
-        "input_tokens_details": {
-          "image_tokens": 0,
-          "text_tokens": 0
-        },
-        "output_tokens": 0,
-        "output_tokens_details": {
-          "image_tokens": 0,
-          "text_tokens": 0
-        },
-        "total_tokens": 0
-      },
-      "web_search": {
-        "num_requests": 0
-      }
-    },
-    "tools": [],
-    "top_logprobs": 0,
     "top_p": 0.98,
-    "truncation": "disabled",
+    "top_logprobs": 0,
+    "temperature": 1.0,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
     "usage": {
       "input_tokens": 12,
       "input_tokens_details": {
+        "cached_tokens": 0,
         "cache_write_tokens": 0,
-        "cached_tokens": 0
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 0,
+          "ttl_12h_tokens": 0
+        }
       },
       "output_tokens": 7,
       "output_tokens_details": {
         "reasoning_tokens": 0
       },
-      "total_tokens": 19
+      "total_tokens": 19,
+      "attribution": {
+        "items": {
+          "msg_051928e2d45fb495016b27cb3585dc87d08c5cd142f6405dbb": {
+            "input_tokens": 10,
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 0,
+            "content": [
+              {
+                "input_tokens": 10,
+                "cached_tokens": 0,
+                "cache_write_tokens": 0,
+                "output_tokens": 0
+              }
+            ]
+          },
+          "msg_051928e2d45fb495016b27cb36902487d0aa50d81537ed50e8": {
+            "input_tokens": 2,
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 7,
+            "content": [
+              {
+                "input_tokens": 2,
+                "cached_tokens": 0,
+                "cache_write_tokens": 0,
+                "output_tokens": 7
+              }
+            ]
+          }
+        }
+      }
     },
-    "user": null,
-    "metadata": {}
-  },
-  "sequence_number": 10
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": "user-54LhlJqikHgQmCU08w6ApxKs",
+    "store": false,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  }
 }

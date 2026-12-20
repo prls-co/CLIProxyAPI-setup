@@ -1,57 +1,53 @@
 {
   "type": "response.completed",
+  "sequence_number": 19,
+  "safety_buffering": false,
   "response": {
-    "id": "resp_0a0d524d4179740d016a835ff6aba087d0acaff221167710c0",
+    "input_transformations": [],
+    "id": "resp_0dbd81effeccd91c016b27cb3722a487d0add64de755ffe93d",
     "object": "response",
-    "created_at": 1786994679,
+    "created_at": 1797770039,
+    "completed_at": 1797770040,
     "status": "completed",
     "background": false,
-    "completed_at": 1786994680,
-    "error": null,
     "frequency_penalty": 0.0,
-    "incomplete_details": null,
-    "instructions": "Return only the requested object.",
-    "max_output_tokens": null,
-    "max_tool_calls": null,
-    "model": "gpt-5.4-mini-2026-03-17",
+    "presence_penalty": 0.0,
     "moderation": null,
+    "model": "gpt-6-astra",
+    "access_programs": {
+      "cyber": "standard"
+    },
+    "previous_response_id": null,
+    "instructions": "Return only the requested object.",
     "output": [
       {
-        "id": "msg_0a0d524d4179740d016a835ff7e53c87d089b1f1964ed53784",
         "type": "message",
+        "id": "msg_0dbd81effeccd91c016b27cb382a3487d0a9e8a8a31632ed7f",
+        "role": "assistant",
         "status": "completed",
         "content": [
           {
             "type": "output_text",
+            "text": "{\"sentinel\":\"STRUCTURED_OUTPUT_ENFORCED\"}",
             "annotations": [],
-            "logprobs": [],
-            "text": "{\"sentinel\":\"STRUCTURED_OUTPUT_ENFORCED\"}"
+            "logprobs": []
           }
         ],
-        "phase": "final_answer",
-        "role": "assistant"
+        "phase": "final_answer"
       }
     ],
+    "error": null,
+    "incomplete_details": null,
+    "tools": [],
+    "tool_choice": "auto",
     "parallel_tool_calls": true,
-    "presence_penalty": 0.0,
-    "previous_response_id": null,
-    "prompt_cache_key": "af7349c0-b098-47c0-8d5f-410c45dfec80",
+    "prompt_cache_key": "c2cbb278-803b-464b-b953-ebe73c621969",
     "prompt_cache_retention": "24h",
-    "reasoning": {
-      "context": "current_turn",
-      "effort": "none",
-      "mode": "standard",
-      "summary": null
-    },
-    "safety_identifier": "user-54LhlJqikHgQmCU08w6ApxKs",
-    "service_tier": "default",
-    "store": false,
-    "temperature": 1.0,
     "text": {
       "format": {
         "type": "json_schema",
-        "description": null,
         "name": "cpa_schema_probe",
+        "description": null,
         "schema": {
           "type": "object",
           "properties": {
@@ -71,43 +67,105 @@
       },
       "verbosity": "medium"
     },
-    "tool_choice": "auto",
-    "tool_usage": {
-      "image_gen": {
-        "input_tokens": 0,
-        "input_tokens_details": {
-          "image_tokens": 0,
-          "text_tokens": 0
-        },
-        "output_tokens": 0,
-        "output_tokens_details": {
-          "image_tokens": 0,
-          "text_tokens": 0
-        },
-        "total_tokens": 0
-      },
-      "web_search": {
-        "num_requests": 0
-      }
-    },
-    "tools": [],
-    "top_logprobs": 0,
     "top_p": 0.98,
-    "truncation": "disabled",
+    "top_logprobs": 0,
+    "temperature": 1.0,
+    "reasoning": {
+      "effort": "low",
+      "context": "all_turns",
+      "summary": null,
+      "mode": "standard"
+    },
+    "user": null,
     "usage": {
       "input_tokens": 56,
       "input_tokens_details": {
+        "cached_tokens": 0,
         "cache_write_tokens": 0,
-        "cached_tokens": 0
+        "cache_write_tokens_details": {
+          "ttl_30m_tokens": 0,
+          "ttl_12h_tokens": 0
+        }
       },
       "output_tokens": 21,
       "output_tokens_details": {
         "reasoning_tokens": 0
       },
-      "total_tokens": 77
+      "total_tokens": 77,
+      "attribution": {
+        "items": {
+          "msg_0dbd81effeccd91c016b27cb37230087d091ce6dd1251d60ae": {
+            "input_tokens": 9,
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 0,
+            "content": [
+              {
+                "input_tokens": 9,
+                "cached_tokens": 0,
+                "cache_write_tokens": 0,
+                "output_tokens": 0
+              }
+            ]
+          },
+          "msg_0dbd81effeccd91c016b27cb382a3487d0a9e8a8a31632ed7f": {
+            "input_tokens": 2,
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 21,
+            "content": [
+              {
+                "input_tokens": 2,
+                "cached_tokens": 0,
+                "cache_write_tokens": 0,
+                "output_tokens": 21
+              }
+            ]
+          }
+        },
+        "request_fields": {
+          "instructions": {
+            "input_tokens": 10,
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 0
+          },
+          "text.format": {
+            "input_tokens": 35,
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 0
+          }
+        }
+      }
     },
-    "user": null,
-    "metadata": {}
-  },
-  "sequence_number": 18
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 0
+        },
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        }
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "safety_identifier": "user-54LhlJqikHgQmCU08w6ApxKs",
+    "store": false,
+    "metadata": {},
+    "max_output_tokens": null,
+    "max_tool_calls": null,
+    "service_tier": "default",
+    "truncation": "disabled",
+    "image": {
+      "context_compression": "disabled"
+    }
+  }
 }

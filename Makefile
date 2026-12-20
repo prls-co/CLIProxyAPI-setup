@@ -45,7 +45,7 @@ test-public:
 	@bash tests/e2e/public_dashboard.sh
 	@node tests/e2e/utility_llm_shaman.js
 	@node tests/contract/reasoning_effort.cjs --public
-	@fish scripts/smoke-claude.fish
+	@bash tests/e2e/public_claude.sh
 
 eval:
 	@bash tests/eval/harness_reproducibility.sh
