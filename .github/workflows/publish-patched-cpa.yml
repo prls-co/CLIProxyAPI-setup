@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/setup-buildx-action@8d2750c68a24422c14e847fe6c8ac0403b4cbd6f
       - name: Verify pinned inputs
         run: node --test tests/unit/patched_image_contract.cjs
       - name: Authenticate to GHCR
@@ -21,7 +21,16 @@ jobs:
         run: printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Test, build and publish
         run: bash scripts/build-patched-cpa.sh --push "$RUNNER_TEMP/patched-image-build.json"
-      - uses: prls-co/agent-ci/actions/upload-artifact@ff67da36e6bf758fb1529af4bb48c1f3ce6fff57
+      - name: Checkout shared Forgejo artifact action
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: prls-co/agent-ci
+          ref: ff67da36e6bf758fb1529af4bb48c1f3ce6fff57
+          path: .agent-ci
+          sparse-checkout: actions
+          token: ${{ secrets.PRLS_GIT_TOKEN }}
+          persist-credentials: false
+      - uses: ./.agent-ci/actions/upload-artifact
         with:
           name: patched-image-build
           path: ${{ runner.temp }}/patched-image-build.json
