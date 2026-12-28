@@ -37,9 +37,9 @@ done
 cmp -s "$tmp/cpa-1.yaml" "$tmp/cpa-2.yaml"
 cmp -s "$tmp/compose-1.json" "$tmp/compose-2.json"
 
-cpa_expected='sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655'
+cpa_expected='sha256:8ea9bca8c630b2fbd81479b79701a1a8f2d0e61f3e3d8bc136767eb9d277e1ca'
 cpamp_expected='sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773'
-cpa_actual="$(docker buildx imagetools inspect ghcr.io/prls-co/cli-proxy-api-patched:v8.1.27-prls.2-a329a758e166cb47353ae3e31c2b4ac204f7f345 | awk '/^Digest:/ {print $2; exit}')"
+cpa_actual="$(docker buildx imagetools inspect ghcr.io/prls-co/cli-proxy-api-patched:v8.1.27-prls.3-31846feb69f14fd2384135e44d3c79fe8d61bb07 | awk '/^Digest:/ {print $2; exit}')"
 cpamp_actual="$(docker buildx imagetools inspect seakee/cpa-manager-plus:v1.14.14 | awk '/^Digest:/ {print $2; exit}')"
 [[ "$cpa_actual" == "$cpa_expected" ]]
 [[ "$cpamp_actual" == "$cpamp_expected" ]]

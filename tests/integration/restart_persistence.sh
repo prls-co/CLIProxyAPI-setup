@@ -7,7 +7,11 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 # shellcheck source=scripts/lib/common.sh
 source scripts/lib/common.sh
+caller_model="${MODEL-}"
 load_env
+if [[ -n "$caller_model" ]]; then
+  MODEL="$caller_model"
+fi
 mkdir -p artifacts/P06
 [[ -x scripts/restart-private.sh ]] || { printf 'private restart implementation is unavailable\n' >&2; exit 1; }
 
@@ -22,7 +26,15 @@ events_before="$(curl -fsS -H "Authorization: Bearer $admin_key" http://127.0.0.
 connector_before="$(docker compose --profile public ps --status running -q cloudflared)"
 [[ -n "$connector_before" ]]
 
+python3 tests/integration/management_v8.py | jq -e '.inFlight == 0' >/dev/null
 bash scripts/restart-private.sh
+# The process intentionally refuses new Codex calls for the first window.
+# Include the wait in EVAL-006 recovery time. Never replay a test request.
+ready_after=$(( $(date -d "$(docker inspect --format '{{.State.StartedAt}}' "$(docker compose ps -q cli-proxy-api)")" +%s) + 63 ))
+now=$(date +%s)
+if (( ready_after > now )); then
+  sleep "$(( ready_after - now ))"
+fi
 
 auth_after="$(auth_manifest)"
 events_after_restart="$(curl -fsS -H "Authorization: Bearer $admin_key" http://127.0.0.1:18317/status | jq '.events')"

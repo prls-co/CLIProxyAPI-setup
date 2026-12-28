@@ -260,17 +260,19 @@ make test-public
 
 ## Upgrade
 
-The December 15, 2026 deployment pins these images.
+The December 28, 2026 configuration pins these images.
 
 | Component | Version | Registry index |
 | --- | --- | --- |
-| CPA | `v8.1.27-prls.2` | `ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655` |
+| CPA | `v8.1.27-prls.3` | `ghcr.io/prls-co/cli-proxy-api-patched@sha256:8ea9bca8c630b2fbd81479b79701a1a8f2d0e61f3e3d8bc136767eb9d277e1ca` |
 | Manager Plus | `v1.14.14` | `seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773` |
 
 See the [maintained image build and rollback contract](patched-cpa-image.md).
-For a CPA rollback, restore the former `v8.0.69-prls.2` image in both Compose
+Check `python3 tests/integration/management_v8.py` before replacing CPA.
+Drain in-flight work and expect Codex Retry-After for the first 61 seconds.
+Run inference probes only after that window. For a CPA rollback, restore the former `v8.1.27-prls.2` image in both Compose
 references and recreate CPA only. Its index is
-`ghcr.io/prls-co/cli-proxy-api-patched@sha256:dfbda6b94b96218c90e69a959eb7d023fcd397f19c811024539cfc79daa72fc5`.
+`ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655`.
 Preserve current OAuth and usage state. Manager Plus has its own rollback
 candidate `v1.11.2` at
 `seakee/cpa-manager-plus@sha256:5897b299887dbe7a8fa2e23850fe64949e5a60a94ba5e5aebd3acd810e710351`.

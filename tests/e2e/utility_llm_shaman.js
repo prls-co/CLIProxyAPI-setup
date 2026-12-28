@@ -25,6 +25,7 @@ function loadDotEnv(filePath) {
   for (const [key, value] of values) process.env[key] = value;
 }
 
+const selectedModel = process.env.MODEL;
 const setupRoot = path.join(__dirname, "..", "..");
 loadDotEnv(path.join(setupRoot, ".env"));
 const utilityRoot = process.env.UTILITY_LLM_ROOT || "/home/kirill/p/utility-llm";
@@ -33,7 +34,7 @@ loadAndApplyRuntimeEnv({ repoRoot: utilityRoot });
 loadDotEnv(path.join(setupRoot, ".env"));
 const api = require(utilityRoot);
 
-const modelId = "gpt-5.6-luna";
+const modelId = selectedModel || "gpt-5.6-luna";
 const expectedBaseUrl = "https://cpa.prls.co/v1";
 const schema = {
   type: "object",
@@ -49,7 +50,7 @@ const schema = {
 async function main() {
   const model = api.MODEL_CONFIG[modelId];
   if (!model || model.provider !== "cpa" || model.apiInferenceType !== "responses") {
-    throw new Error("gpt-5.6-luna is not routed through the CPA Responses profile");
+    throw new Error(`${modelId} is not routed through the CPA Responses profile`);
   }
   const provider = api.PROVIDER_CONFIG[model.provider];
   if (!provider || provider.baseURL !== expectedBaseUrl) {
@@ -60,7 +61,7 @@ async function main() {
   }
 
   const lowestResults = [];
-  for (const lowestModelId of ["gpt-5.6-luna", "gpt-5.6-sol"]) {
+  for (const lowestModelId of selectedModel ? [selectedModel] : ["gpt-5.6-luna", "gpt-5.6-sol"]) {
     const lowestModel = api.MODEL_CONFIG[lowestModelId];
     if (lowestModel?.provider !== "cpa" || lowestModel.apiInferenceType !== "responses" ||
         lowestModel.reasoningEffortMap?.lowest?.reasoning?.effort !== "low") {

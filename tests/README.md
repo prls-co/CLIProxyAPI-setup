@@ -4,7 +4,11 @@
 environment, retaining defaults and rejecting invalid values before publication.
 `TEST-024` optionally qualifies the pinned CPA image against a synthetic upstream
 with retry policy `0` or `3`; it never mounts real account state. See
-[Temporal retry policy](../docs/temporal-retry-policy.md).
+[Temporal retry policy](../docs/temporal-retry-policy.md). Append
+`--admission` after the retry count to exercise the Codex HTTP path with
+two synthetic callers, default header filtering and both response modes.
+The real clock run includes a cold-start cooldown and checks that the
+201st request cannot reach the loopback upstream.
 
 `node scripts/probe-search-metadata.cjs EXISTING_DIRECTORY/report.json` is an
 explicit live capability diagnostic, outside all Make gates. It uses public
@@ -27,6 +31,12 @@ with Manager Plus, checks the collector and `databaseMaintenance.required == fal
 and reads the in-flight count.
 It never reads the destructive queue. The image build runs the management
 tests with only v8 routes registered and synthetic credentials.
+
+Set `MODEL=gpt-6-luna` for a single-model Codex verification pass. This
+selects the same model for direct HTTP, public HTTP, Utility, reasoning,
+collection and recovery. Without the override the original multi-model
+checks remain in effect. Report which selection ran. Other providers
+have separate opt-in and credential checks.
 
 Test files contain a `TEST-###` tag and evaluation files contain an
 `EVAL-###` tag. Tests write sanitized evidence under `artifacts/Pxx/` and do

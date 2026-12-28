@@ -11,16 +11,33 @@ const { execFileSync } = require("node:child_process");
 const { setTimeout: wait } = require("node:timers/promises");
 
 async function main() {
-  const [image, out, retry = "0"] = process.argv.slice(2);
+  const [image, out, retry = "0", mode] = process.argv.slice(2);
   assert.match(image || "", /@sha256:[a-f0-9]{64}$/);
   assert.ok(retry === "0" || retry === "3", "bounded retry qualification: 0 or 3");
   const requestRetry = Number(retry);
+  const admission = mode === "--admission";
+  assert.ok(!mode || admission);
   assert.ok(out && !fs.existsSync(out), "fresh output path required");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cpa-recovery-fixture-"));
   const name = `cpa-recovery-fixture-${randomUUID()}`;
   const results = { test: "TEST-024", image, requestRetry, syntheticUpstream: true, startedAt: new Date().toISOString(), upstreamCalls: 0, responses: [] };
+  if (admission) results.codexStarts = 0;
   const upstream = http.createServer((req, res) => {
     req.resume();
+    if (admission && req.method === "POST" && req.url === "/responses" &&
+        req.headers.authorization === "Bearer synthetic-codex") {
+      results.codexStarts++;
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      const completed = { type: "response.completed", response: {
+        id: "resp_fixture", object: "response", model: "gpt-6-luna", status: "completed", output: [],
+        usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+      } };
+      res.end(`event: response.completed
+data: ${JSON.stringify(completed)}
+
+`);
+      return;
+    }
     // Local health probes must never consume the first simulated failure.
     if (req.method !== "POST" || req.url !== "/v1/chat/completions") {
       res.writeHead(404).end();
@@ -55,7 +72,13 @@ async function main() {
     fs.writeFileSync(path.join(dir, "config.yaml"), `host: "127.0.0.1"
 port: ${port}
 auth-dir: "/tmp/auths"
-api-keys: ["synthetic-client"]
+api-keys: ["synthetic-client", "synthetic-other"]
+codex-api-key:
+  - api-key: synthetic-codex
+    base-url: "http://127.0.0.1:${upstream.address().port}"
+    models:
+      - name: "gpt-6-luna"
+        alias: "admission-probe"
 remote-management:
   disable-control-panel: true
 logging-to-file: false
@@ -73,7 +96,7 @@ openai-compatibility:
       - name: "recovery-probe"
         alias: "recovery-probe"
 `, { mode: 0o600 });
-    execFileSync("docker", ["run", "-d", "--name", name, "--user", `${process.getuid()}:${process.getgid()}`, "--network", "host", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "-v", `${dir}/config.yaml:/CLIProxyAPI/config.yaml:ro`, image, "./CLIProxyAPI", "-config", "/CLIProxyAPI/config.yaml", "--local-model"], { stdio: "pipe" });
+    execFileSync("docker", ["run", "-d", "--name", name, ...(admission ? ["-e", "CPA_CODEX_ADMISSION=1"] : []), "--user", `${process.getuid()}:${process.getgid()}`, "--network", "host", "--read-only", "--tmpfs", "/tmp", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "-v", `${dir}/config.yaml:/CLIProxyAPI/config.yaml:ro`, image, "./CLIProxyAPI", "-config", "/CLIProxyAPI/config.yaml", "--local-model"], { stdio: "pipe" });
     created = true;
     const base = `http://127.0.0.1:${port}`;
     let healthy = false;
@@ -112,6 +135,34 @@ openai-compatibility:
     assert.equal(recovered.status, 200);
     assert.equal(recovered.body.choices[0].message.content, "RECOVERED");
     assert.equal(results.upstreamCalls, 2);
+    if (admission) {
+      const send = async (stream, key) => {
+        const response = await fetch(`${base}/v1/responses`, {
+          method: "POST", signal: AbortSignal.timeout(10000),
+          headers: { Authorization: `Bearer synthetic-${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "admission-probe", stream, input: "synthetic" }),
+        });
+        const text = await response.text();
+        if (response.status === 200) assert.match(text, /resp_fixture/);
+        return { status: response.status, seconds: Number(response.headers.get("retry-after")) };
+      };
+      const cold = await send(true, "client");
+      results.cold = cold;
+      assert.equal(cold.status, 429);
+      assert.ok(cold.seconds > 0 && cold.seconds <= 61);
+      assert.equal(results.codexStarts, 0);
+      await wait(cold.seconds * 1000 + 50);
+      // Alternate both authenticated callers and both response modes. This
+      // reaches the real HTTP transport without using a live subscription.
+      for (let index = 0; index < 200; index++) {
+        const next = await send(index % 2 === 0, index % 2 ? "other" : "client");
+        assert.equal(next.status, 200, `start ${index + 1} failed with ${next.status}`);
+      }
+      results.refusal = await send(false, "other");
+      assert.equal(results.refusal.status, 429);
+      assert.ok(results.refusal.seconds > 0 && results.refusal.seconds <= 61);
+      assert.equal(results.codexStarts, 200);
+    }
     results.status = "pass";
   } catch (error) {
     results.status = "fail";
