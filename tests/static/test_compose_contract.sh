@@ -14,12 +14,13 @@ rendered="$(mktemp)"
 trap 'rm -f "$rendered"' EXIT
 docker compose --project-name cliproxyapi-test --profile public config --format json >"$rendered"
 
-cpa_digest='ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655'
+cpa_digest='ghcr.io/prls-co/cli-proxy-api-patched@sha256:8ea9bca8c630b2fbd81479b79701a1a8f2d0e61f3e3d8bc136767eb9d277e1ca'
 cpamp_digest='seakee/cpa-manager-plus@sha256:75084cb59fbff0382c39f09926093de177d87ede20782437840c052132e1c773'
 cloudflared_digest='cloudflare/cloudflared@sha256:59bab8d3aceec09bf6bdb07d6beca0225ca5cd7ab79436a87ea97978fe1dc4f9'
 caddy_digest='caddy@sha256:c3d7ee5d2b11f9dc54f947f68a734c84e9c9666c92c88a7f30b9cba5da182adb'
 
 jq -e --arg v "$cpa_digest" '.services["cli-proxy-api"].image == $v' "$rendered" >/dev/null
+jq -e '.services["cli-proxy-api"].environment.CPA_CODEX_ADMISSION == "1"' "$rendered" >/dev/null
 jq -e --arg v "$cpamp_digest" '.services["cpa-manager-plus"].image == $v' "$rendered" >/dev/null
 jq -e --arg v "$cloudflared_digest" '.services.cloudflared.image == $v' "$rendered" >/dev/null
 jq -e --arg v "$caddy_digest" '.services["cpamp-public"].image == $v' "$rendered" >/dev/null

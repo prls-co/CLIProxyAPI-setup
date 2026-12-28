@@ -43,7 +43,46 @@ The historical clustering campaign below remains its own bounded consumer
 evidence. This upgrade does not rerun that campaign; its hosted consumer gate
 remains open rather than inheriting the historical result.
 
-## Current release `v8.1.27-prls.2`
+## Release `v8.1.27-prls.3`
+
+The [published build]( https://github.com/prls-co/CLIProxyAPI-setup/actions/runs/52257554917 ) used setup commit `31846feb69f14fd2384135e44d3c79fe8d61bb07` on the same upstream, builder and runtime as prls.2.
+
+| Image identity | SHA-256 |
+| --- | --- |
+| OCI index | `8ea9bca8c630b2fbd81479b79701a1a8f2d0e61f3e3d8bc136767eb9d277e1ca` |
+| Linux amd64 binary | `7db55cf833baecdacd78008545cb8a60bdb84529c56e840aac240814d58d1d4a` |
+| Patch | `c23f2ad909cacdd9a78e16795539621a0edf3e1f539a666f2b64f2e94e76ed13` |
+
+Compose enables `CPA_CODEX_ADMISSION=1` for the single HTTP Codex process.
+Both direct and proxied callers reach `doCodexRequest`. Every upstream
+submission, including a second send after compression rejection, spends
+one of 200 starts in a sliding 61-second window. A start occupies one of
+128 active slots until the body closes or the transport fails. The limit
+is an operating estimate. It cannot promise provider acceptance.
+
+A full window, full set of active streams or subscription cooldown returns
+a request-scoped 429 before submission. Only the calculated Retry-After
+passes the default header filter. A recently denied authenticated client
+gets a short turn at the next opening. Only a digest of its identifier
+lives in process memory. An abandoned turn expires two seconds after the
+advised retry. The caller owns delayed delivery. The process never sleeps
+on a slot or triggers an alternate credential.
+
+The first 61 seconds after every restart refuse Codex requests so starts
+before restart cannot be double-spent. Health still reports process liveness.
+Drain active streams and allow one window before inference probes. Keep
+the singleton and HTTP transport. A second replica, WebSocket conversion
+or another process using the same subscription requires a new admission
+design. No other provider participates.
+
+TEST-024 used a loopback upstream and synthetic credentials. Across two
+client keys with alternating stream modes it observed cold 429, then
+200 actual sends and a 201st refusal carrying Retry-After with no new
+send. The zero and three retry controls each reached their simulated
+upstream exactly twice. Five race-detector passes covered a concurrent
+burst of 512, release on errors, client turns and provider cooldowns.
+
+## Previous release `v8.1.27-prls.2`
 
 The [December 15 upgrade](<https://github.com/prls-co/CLIProxyAPI-setup/pull/9>)
 uses [upstream v8.1.27](<https://github.com/router-for-me/CLIProxyAPI/releases/tag/v8.1.27>)

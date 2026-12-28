@@ -12,7 +12,7 @@ RUN go test -run '^TestManagerPlusV8|^TestManagementV8' ./internal/api
 RUN go test ./internal/config ./internal/translator/codex/openai/responses
 RUN go test ./internal/auth/codex ./internal/misc
 RUN go test -tags cpa_ownership -run '^TestWriteJSONFileAtomicPreservesOwnership$' ./internal/auth/codex
-RUN go test -run 'TestCodexStreamCancellation|TestCodexExecutorExecuteStream|Issue7833' ./internal/runtime/executor
+RUN go test -run 'TestCodexAdmission|TestDoCodexRequest|TestCodexStreamCancellation|TestCodexExecutorExecuteStream|Issue7833' ./internal/runtime/executor
 RUN go test -count=3 -run '^TestGetPluginSyncCancellationInterruptsRead$' ./internal/home
 ARG VERSION
 ARG COMMIT

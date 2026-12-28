@@ -76,7 +76,7 @@ async function main() {
   }
   const fixture = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/responses/strict-schema.json"), "utf8"));
   const results = [];
-  for (const model of models) {
+  for (const model of process.env.MODEL ? [process.env.MODEL] : models) {
     for (const requestedEffort of ["low", "none"]) {
       for (const stream of [true, false]) {
         const startedAt = Date.now();

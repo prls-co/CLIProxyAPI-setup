@@ -22,6 +22,8 @@ test("TEST-025 Responses fixtures request Astra low; TEST-016 separately certifi
 
   for (const rel of [
     "tests/integration/cpa_auth_models.sh",
+    "tests/integration/restart_persistence.sh",
+    "tests/e2e/public_contract.sh",
     "tests/integration/cpamp_collection.sh",
     "tests/contract/responses_contract.sh",
     "tests/eval/cpamp_collection_lag.sh",

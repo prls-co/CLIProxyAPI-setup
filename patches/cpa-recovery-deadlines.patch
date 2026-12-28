@@ -385,6 +385,341 @@ index 0000000..d5bdae6
 +import "os"
 +
 +func PreserveCredentialFileOwner(_ string, _ *os.File) error { return nil }
+diff --git a/internal/runtime/executor/codex_admission.go b/internal/runtime/executor/codex_admission.go
+new file mode 100644
+index 0000000..898c097
+--- /dev/null
++++ b/internal/runtime/executor/codex_admission.go
+@@ -0,0 +1,146 @@
++package executor
++
++import (
++	"crypto/sha256"
++	"fmt"
++	"io"
++	"net/http"
++	"os"
++	"strconv"
++	"sync"
++	"time"
++
++	"github.com/router-for-me/CLIProxyAPI/v8/internal/runtime/executor/helps"
++)
++
++// All HTTP Codex clients on this singleton share the subscription. Never park
++// a request waiting for a slot: the caller owns delayed delivery and retries.
++const (
++	codexMaxActive   = 128
++	codexMaxStarts   = 200
++	codexStartWindow = 61 * time.Second
++)
++
++type codexAdmission struct {
++	mu     sync.Mutex
++	now    func() time.Time
++	starts []time.Time
++	active int
++	until  time.Time
++	turns  map[[32]byte]time.Time
++}
++
++func newCodexAdmission(now func() time.Time) *codexAdmission {
++	return &codexAdmission{now: now, turns: make(map[[32]byte]time.Time)}
++}
++
++var sharedCodexAdmission = func() *codexAdmission {
++	if os.Getenv("CPA_CODEX_ADMISSION") != "1" {
++		return nil
++	}
++	gate := newCodexAdmission(time.Now)
++	// The old process may have used the whole rolling window before restart.
++	gate.cool(codexStartWindow)
++	return gate
++}()
++
++func (g *codexAdmission) start(caller [32]byte) time.Duration {
++	g.mu.Lock()
++	defer g.mu.Unlock()
++	now := g.now()
++	for len(g.starts) > 0 && !g.starts[0].Add(codexStartWindow).After(now) {
++		g.starts = g.starts[1:]
++	}
++	for key, until := range g.turns {
++		if !until.After(now) {
++			delete(g.turns, key)
++		}
++	}
++	wait := max(0, g.until.Sub(now))
++	if len(g.starts) >= codexMaxStarts {
++		wait = max(wait, g.starts[0].Add(codexStartWindow).Sub(now))
++	}
++	if g.active >= codexMaxActive {
++		wait = max(wait, time.Second)
++	}
++	// Give recently refused consumers a chance at the next slots. One turn
++	// per authenticated client, short expiry, no request body or retained key.
++	if _, waiting := g.turns[caller]; !waiting && min(codexMaxStarts-len(g.starts), codexMaxActive-g.active) <= len(g.turns) {
++		wait = max(wait, time.Second)
++	}
++	if wait > 0 {
++		if len(g.turns) < codexMaxActive {
++			g.turns[caller] = now.Add(wait + 2*time.Second)
++		}
++		return wait
++	}
++	delete(g.turns, caller)
++	g.starts = append(g.starts, now)
++	g.active++
++	return 0
++}
++
++func (g *codexAdmission) finish() {
++	g.mu.Lock()
++	g.active--
++	g.mu.Unlock()
++}
++
++func (g *codexAdmission) cool(delay time.Duration) {
++	g.mu.Lock()
++	defer g.mu.Unlock()
++	deadline := g.now().Add(max(time.Second, delay))
++	if deadline.After(g.until) {
++		g.until = deadline
++	}
++}
++
++// Only carry our own locally computed delay through the default no-passthrough policy.
++type codexAdmissionError struct {
++	statusErr
++	seconds int
++}
++
++func (e codexAdmissionError) SafeResponseHeaders() http.Header {
++	return http.Header{"Retry-After": {strconv.Itoa(e.seconds)}}
++}
++
++type admittedBody struct {
++	io.ReadCloser
++	release func()
++}
++
++func (b *admittedBody) Close() error {
++	defer b.release()
++	return b.ReadCloser.Close()
++}
++
++func (g *codexAdmission) do(client *http.Client, req *http.Request) (*http.Response, error) {
++	if g == nil {
++		return client.Do(req)
++	}
++	if err := req.Context().Err(); err != nil {
++		if req.Body != nil {
++			_ = req.Body.Close()
++		}
++		return nil, err
++	}
++	clientID := sha256.Sum256([]byte(helps.APIKeyFromContext(req.Context())))
++	if delay := g.start(clientID); delay > 0 {
++		if req.Body != nil {
++			_ = req.Body.Close()
++		}
++		seconds := int((delay-1)/time.Second) + 1
++		return nil, codexAdmissionError{
++			statusErr: statusErr{code: 429, msg: fmt.Sprintf(`{"error":{"code":"rate_limit","type":"rate_limit_error","message":"Shared provider capacity is temporarily unavailable.","retry_after":%d}}`, seconds), requestScoped: true, requestStop: true, retryAfter: &delay},
++			seconds:   seconds,
++		}
++	}
++	response, err := client.Do(req)
++	if err != nil {
++		g.finish()
++		return nil, err
++	}
++	response.Body = &admittedBody{ReadCloser: response.Body, release: sync.OnceFunc(g.finish)}
++	return response, nil
++}
+diff --git a/internal/runtime/executor/codex_admission_test.go b/internal/runtime/executor/codex_admission_test.go
+new file mode 100644
+index 0000000..fbc4334
+--- /dev/null
++++ b/internal/runtime/executor/codex_admission_test.go
+@@ -0,0 +1,177 @@
++package executor
++
++import (
++	"context"
++	"errors"
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
++)
++
++func TestCodexAdmissionSlidingStartsAndTurns(t *testing.T) {
++	now := time.Unix(0, 0)
++	g := newCodexAdmission(func() time.Time { return now })
++	a, b := [32]byte{1}, [32]byte{2}
++	for i := 0; i < 200; i++ {
++		if wait := g.start(a); wait != 0 {
++			t.Fatalf("start %d: %s", i+1, wait)
++		}
++		g.finish()
++		now = now.Add(100 * time.Millisecond)
++	}
++	if wait := g.start(b); wait != 41*time.Second {
++		t.Fatalf("201: %s", wait)
++	}
++	now = time.Unix(61, 0)
++	if wait := g.start(a); wait == 0 {
++		t.Fatal("no turn for blocked consumer")
++	}
++	if wait := g.start(b); wait != 0 {
++		t.Fatalf("blocked consumer: %s", wait)
++	}
++	g.finish()
++	now = now.Add(100 * time.Millisecond)
++	if wait := g.start(a); wait != 0 {
++		t.Fatalf("window did not slide: %s", wait)
++	}
++	g.finish()
++	// A client that never returns cannot pin an available slot.
++	if wait := g.start(b); wait == 0 {
++		t.Fatal("burst exceeded sliding limit")
++	}
++	now = now.Add(3 * time.Second)
++	if wait := g.start(a); wait != 0 {
++		t.Fatalf("abandoned request: %s", wait)
++	}
++	g.finish()
++}
++
++func TestCodexAdmissionBurstAndCooldown(t *testing.T) {
++	now := time.Unix(0, 0)
++	g := newCodexAdmission(func() time.Time { return now })
++	var started atomic.Int32
++	var workers sync.WaitGroup
++	for i := 0; i < 512; i++ {
++		workers.Go(func() {
++			if g.start([32]byte{}) == 0 {
++				started.Add(1)
++			}
++		})
++	}
++	workers.Wait()
++	if started.Load() != 128 {
++		t.Fatal(started.Load())
++	}
++	for range 128 {
++		g.finish()
++	}
++	g.cool(38 * time.Second)
++	now = now.Add(time.Second)
++	g.cool(2 * time.Second)
++	if wait := g.start([32]byte{}); wait != 37*time.Second {
++		t.Fatal(wait)
++	}
++	now = now.Add(37 * time.Second)
++	if wait := g.start([32]byte{}); wait != 0 {
++		t.Fatal(wait)
++	}
++	g.finish()
++	g.cool(0)
++	if wait := g.start([32]byte{}); wait != time.Second {
++		t.Fatal(wait)
++	}
++}
++
++func TestCodexAdmissionTransport(t *testing.T) {
++	var hits atomic.Int32
++	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		hits.Add(1)
++		w.WriteHeader(200)
++		_, _ = io.WriteString(w, "data: a\n\ndata: b\n\n")
++	}))
++	defer server.Close()
++	now := time.Unix(0, 0)
++	g := newCodexAdmission(func() time.Time { return now })
++	req, _ := http.NewRequest("POST", server.URL, nil)
++	ctx, cancel := context.WithCancel(req.Context())
++	cancel()
++	if _, err := g.do(server.Client(), req.WithContext(ctx)); !errors.Is(err, context.Canceled) || len(g.starts) != 0 {
++		t.Fatal(err)
++	}
++	response, err := g.do(server.Client(), req)
++	if err != nil || g.active != 1 {
++		t.Fatal(err)
++	}
++	bytes, err := io.ReadAll(response.Body)
++	if err != nil || string(bytes) != "data: a\n\ndata: b\n\n" {
++		t.Fatal("changed stream", err)
++	}
++	_ = response.Body.Close()
++	_ = response.Body.Close()
++	if g.active != 0 {
++		t.Fatal("permit leaked or decremented twice")
++	}
++	g.cool(37500 * time.Millisecond)
++	_, err = g.do(server.Client(), req)
++	var rejected codexAdmissionError
++	if !errors.As(err, &rejected) || rejected.StatusCode() != 429 || coreauth.SafeResponseHeaders(err).Get("Retry-After") != "38" ||
++		!rejected.IsRequestScoped() || !rejected.IsRequestStop() || hits.Load() != 1 {
++		t.Fatal(err, hits.Load())
++	}
++	server.Close()
++	now = now.Add(40 * time.Second)
++	if _, err := g.do(server.Client(), req); err == nil || g.active != 0 || len(g.starts) != 2 {
++		t.Fatal("lost transport accounting", err)
++	}
++}
++
++func TestCodexAdmissionProviderRetryAfter(t *testing.T) {
++	now := time.Unix(0, 0)
++	saved := sharedCodexAdmission
++	defer func() { sharedCodexAdmission = saved }()
++	g := newCodexAdmission(func() time.Time { return now })
++	sharedCodexAdmission = g
++	var hits atomic.Int32
++	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if hits.Add(1) == 1 {
++			w.Header().Set("Retry-After", "38")
++			w.WriteHeader(http.StatusTooManyRequests)
++		}
++	}))
++	defer server.Close()
++	send := func() (*http.Response, error) {
++		req, _ := http.NewRequest(http.MethodPost, server.URL, nil)
++		return doCodexRequest(server.Client(), req, nil, nil, nil)
++	}
++	response, err := send()
++	if err != nil {
++		t.Fatal(err)
++	}
++	_ = response.Body.Close()
++	rejection := newCodexStatusErrWithHeadersAndCooling(response.StatusCode, response.Header, []byte("{\"error\":{\"type\":\"rate_limit_exceeded\"}}"), false)
++	if rejection.retryAfter == nil || *rejection.retryAfter != 38*time.Second {
++		t.Fatal(rejection)
++	}
++	now = now.Add(37001 * time.Millisecond)
++	_, err = send()
++	var pending codexAdmissionError
++	if !errors.As(err, &pending) || coreauth.SafeResponseHeaders(err).Get("Retry-After") != "1" || hits.Load() != 1 || g.active != 0 {
++		t.Fatal(err, hits.Load(), g.active)
++	}
++	now = now.Add(999 * time.Millisecond)
++	response, err = send()
++	if err != nil || response.StatusCode != http.StatusOK || hits.Load() != 2 {
++		t.Fatal("provider remained blocked", err)
++	}
++	_ = response.Body.Close()
++	_ = newCodexStatusErrWithHeadersAndCooling(400, http.Header{"Retry-After": {"60"}}, nil, false)
++	if g.until.After(now) || g.active != 0 {
++		t.Fatal("unrelated error triggered subscription cooldown")
++	}
++}
 diff --git a/internal/runtime/executor/codex_executor_cancel_test.go b/internal/runtime/executor/codex_executor_cancel_test.go
 new file mode 100644
 index 0000000..9f5d66a
@@ -464,6 +799,28 @@ index 0000000..9f5d66a
 +		t.Fatalf("cancellation events = %d, want 1", count)
 +	}
 +}
+diff --git a/internal/runtime/executor/codex_executor_request.go b/internal/runtime/executor/codex_executor_request.go
+index 8678d5f..d55483d 100644
+--- a/internal/runtime/executor/codex_executor_request.go
++++ b/internal/runtime/executor/codex_executor_request.go
+@@ -358,7 +358,7 @@ func decodeCodexUpstreamResponse(resp *http.Response) error {
+ func doCodexRequest(client *http.Client, req *http.Request, upstreamBody []byte, prepareHeaders func(*http.Request), responseReady func(*http.Response)) (*http.Response, error) {
+ 	alignCodexContentEncoding(req)
+ 	compressed := req.Header.Get("Content-Encoding") == "zstd"
+-	resp, errDo := client.Do(req)
++	resp, errDo := sharedCodexAdmission.do(client, req)
+ 	if errDo != nil {
+ 		return nil, errDo
+ 	}
+@@ -382,7 +382,7 @@ func doCodexRequest(client *http.Client, req *http.Request, upstreamBody []byte,
+ 	plainReq.Header.Del("Content-Encoding")
+ 	prepareHeaders(plainReq)
+ 	alignCodexContentEncoding(plainReq)
+-	resp, errDo = client.Do(plainReq)
++	resp, errDo = sharedCodexAdmission.do(client, plainReq)
+ 	if errDo != nil {
+ 		return nil, errDo
+ 	}
 diff --git a/internal/runtime/executor/codex_executor_stream.go b/internal/runtime/executor/codex_executor_stream.go
 index a02a76d..57c817f 100644
 --- a/internal/runtime/executor/codex_executor_stream.go
@@ -511,3 +868,21 @@ index a02a76d..57c817f 100644
  					terminalSuccess = true
  					isIncompleteEvent = eventType == "response.incomplete"
  					data = normalizeCodexWebsocketCompletion(data)
+diff --git a/internal/runtime/executor/codex_executor_terminal.go b/internal/runtime/executor/codex_executor_terminal.go
+index d70c1e3..2865805 100644
+--- a/internal/runtime/executor/codex_executor_terminal.go
++++ b/internal/runtime/executor/codex_executor_terminal.go
+@@ -402,6 +402,13 @@ func newCodexStatusErrWithHeadersAndCooling(statusCode int, headers http.Header,
+ 			err.retryAfter = retryAfter
+ 		}
+ 	}
++	if sharedCodexAdmission != nil && err.code == http.StatusTooManyRequests && (!modelLevelCooling || credentialScoped || !isUsageLimit) {
++		delay := time.Second
++		if err.retryAfter != nil {
++			delay = *err.retryAfter
++		}
++		sharedCodexAdmission.cool(delay)
++	}
+ 	return err
+ }
+ 

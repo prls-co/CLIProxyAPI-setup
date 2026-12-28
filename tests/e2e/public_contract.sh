@@ -9,7 +9,11 @@ cd "$root"
 source scripts/lib/public_probe.sh
 # shellcheck source=scripts/lib/common.sh
 source scripts/lib/common.sh
+caller_model="${MODEL-}"
 load_env
+if [[ -n "$caller_model" ]]; then
+  MODEL="$caller_model"
+fi
 
 : "${PUBLIC_BASE_URL:=https://cpa.prls.co/v1}"
 : "${MODEL:=gpt-6-astra}"

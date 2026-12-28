@@ -2,8 +2,10 @@ name: cliproxyapi-setup
 
 services:
   cli-proxy-api:
-    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655
+    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:8ea9bca8c630b2fbd81479b79701a1a8f2d0e61f3e3d8bc136767eb9d277e1ca
     restart: unless-stopped
+    environment:
+      CPA_CODEX_ADMISSION: "1"
     command:
       - ./CLIProxyAPI
       - -config
@@ -115,7 +117,7 @@ services:
       start_period: 5s
 
   cloudflared-token-init:
-    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:9572811e274da309af7d34c26c18340a470d8591324c5bcc16db448899582655
+    image: ghcr.io/prls-co/cli-proxy-api-patched@sha256:8ea9bca8c630b2fbd81479b79701a1a8f2d0e61f3e3d8bc136767eb9d277e1ca
     profiles:
       - public
     restart: "no"
