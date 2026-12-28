@@ -13,6 +13,7 @@ test-static:
 	@bash tests/static/switch_current_machine_contract.sh
 
 test-unit:
+	@python3 tests/unit/restart_persistence.py
 	@python3 tests/unit/guest_key.py
 	@python3 tests/unit/retry_config.py
 	@python3 tests/unit/usage_event.py

@@ -250,6 +250,13 @@ bash scripts/restart-private.sh
 bash tests/integration/restart_persistence.sh
 ```
 
+TEST-012 records both raw manifest hashes. CPA refreshes
+`antigravity_capability_hints.updated_at` and `expires_at` at startup. Only
+those timestamps may advance together with a constant lifetime. Every other
+byte, file name, permission and owner must match. A token refresh still fails
+this test. Investigate the field change privately and rerun with a fresh
+baseline after refresh. TEST-011 still compares every restored byte.
+
 For full service recovery:
 
 ```bash
